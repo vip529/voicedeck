@@ -54,10 +54,13 @@ export const describeQuestion = (language: Language, graph: Graph, question: Que
 /** "Phone of guardian (father)" is said as "phone of guardian". */
 const shortLabel = (label: string): string => (label.split(LABEL_ASIDE)[0] ?? label).trim().toLowerCase()
 
-export const describeSharePlan = (copy: Copy, graph: Graph, { recipient, hiddenFieldIds }: SharePlan): string => {
+export const describeSharePlan = (copy: Copy, graph: Graph, { recipient, formIds, hiddenFieldIds }: SharePlan): string => {
   const hidden = hiddenFieldIds.map((id) => findField(graph, id)).filter((field) => field !== undefined)
   const isSensitive = (field: Field): boolean => SENSITIVE_CATEGORIES.includes(CATEGORY_BY_ATTRIBUTE[field.attribute])
   const mostSensitiveFirst = hidden.toSorted((a, b) => Number(isSensitive(b)) - Number(isSensitive(a)))
   const labels = [...new Set(mostSensitiveFirst.map((field) => shortLabel(field.label)))]
-  return copy.sharePreview(recipient, hiddenFieldIds.length, copy.join(labels.slice(0, EXAMPLE_COUNT)))
+  return copy.sharePreview({
+    recipient, forms: formIds.map((id) => formTitle(graph, id)), everyForm: formIds.length === graph.forms.length,
+    hidden: hiddenFieldIds.length, examples: labels.slice(0, EXAMPLE_COUNT),
+  })
 }

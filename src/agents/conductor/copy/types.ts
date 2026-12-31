@@ -35,7 +35,8 @@ export type Copy = {
   evidence: (count: number) => string
   overview: string
   remaining: (questions: number, byHand: number, forms: number) => string
-  sharePreview: (recipient: string, hidden: number, examples: string) => string
+  sharePreview: (plan: { recipient: string; forms: string[]; everyForm: boolean; hidden: number; examples: string[] }) => string
+  shareNothing: (recipient: string) => string
   shareReady: (recipient: string) => string
   shareBlocked: string
   finalised: (form: string) => string

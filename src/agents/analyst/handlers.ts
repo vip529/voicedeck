@@ -87,7 +87,12 @@ export const createAnalyst = (store: FileStore, llm: Llm): Handlers<'analyst'> =
       const { keep } = await llm.ask({
         system: PLAN_SHARE, schema: ShareReadingSchema, effort: 'smart', prompt: describeShare(recipient, needs, boxes),
       })
-      return { recipient, formIds, hiddenFieldIds: boxes.map((box) => box.id).filter((id) => !keep.includes(id)) }
+      // A form with nothing left to read is not worth sending.
+      const useful = formIds.filter((formId) => boxes.some((box) => box.formId === formId && keep.includes(box.id)))
+      return {
+        recipient, formIds: useful,
+        hiddenFieldIds: boxes.filter((box) => useful.includes(box.formId) && !keep.includes(box.id)).map((box) => box.id),
+      }
     },
   }
 }

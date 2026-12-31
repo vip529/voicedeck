@@ -2,6 +2,9 @@ import type { Copy } from './types.ts'
 
 const plural = (count: number, one: string, many = `${one}s`): string => `${count} ${count === 1 ? one : many}`
 
+const list = new Intl.ListFormat('en')
+const join = (items: string[]): string => list.format(items)
+
 export const en: Copy = {
   entity: {
     student: 'your child', father: 'the father', mother: 'the mother', grandfather: 'the grandfather', grandmother: 'the grandmother',
@@ -12,7 +15,7 @@ export const en: Copy = {
     address: { one: 'address', many: 'addresses' }, fullName: { one: 'name', many: 'names' }, dateOfBirth: { one: 'date of birth', many: 'dates of birth' },
   },
   something: { one: 'detail', many: 'answers' },
-  join: (items) => new Intl.ListFormat('en').format(items),
+  join,
   reading: 'On it. I am reading your documents now.',
   completed: (filled, total, byHand, questions) =>
     `${filled} of ${total} boxes are filled. ${byHand} are signatures and dates, which only you can do. ${questions === 0 ? 'I have no questions.' : `I have ${plural(questions, 'question')}.`}`,
@@ -44,7 +47,12 @@ export const en: Copy = {
   overview: 'Here are all your forms.',
   remaining: (questions, byHand, forms) =>
     `${questions > 0 ? `I still have ${plural(questions, 'question')}. ` : ''}${byHand} signatures and dates are left, on ${plural(forms, 'form')}.`,
-  sharePreview: (recipient, hidden, examples) => `For the ${recipient}, I would black out ${plural(hidden, 'box', 'boxes')}, such as ${examples}. Shall I make the copy?`,
+  sharePreview: ({ recipient, forms, everyForm, hidden, examples }) => {
+    const sent = everyForm ? `all ${forms.length} forms` : `only the ${join(forms)}`
+    const blacked = hidden === 0 ? '' : `, with ${plural(hidden, 'box', 'boxes')} blacked out${hidden > examples.length ? ', such as' : ':'} ${join(examples)}`
+    return `For the ${recipient}, I would copy ${sent}${blacked}. Shall I make it?`
+  },
+  shareNothing: (recipient) => `I found nothing the ${recipient} would need. Which form should I copy?`,
   shareReady: (recipient) => `The copy for the ${recipient} is in Box. I opened it again to check, and the hidden text is really gone.`,
   shareBlocked: 'I stopped that copy, because hidden text could still be read in it. Nothing was saved.',
   finalised: (form) => `The ${form} is marked as finished. I will not change it any more.`,

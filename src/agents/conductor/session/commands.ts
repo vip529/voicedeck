@@ -210,7 +210,8 @@ export const createCommands = (channel: Channel, store: FileStore, tasks: TaskCl
       const asked = formIds.filter((id) => known.includes(id))
       const plan = await run('planShare', { recipient, needs, formIds: asked.length > 0 ? asked : known })
       const [first, ...others] = plan.formIds
-      const view: View = first && others.length === 0 ? { mode: 'focus', formId: first, fieldId: null } : PACKAGE
+      if (!first) return [{ text: copy.shareNothing(recipient) }]
+      const view: View = others.length === 0 ? { mode: 'focus', formId: first, fieldId: null } : PACKAGE
       update({ share: plan, preview: null, report: null })
       return [{ text: describeSharePlan(copy, graph(), plan), view }]
     },

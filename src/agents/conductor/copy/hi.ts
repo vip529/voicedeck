@@ -1,5 +1,8 @@
 import type { Copy } from './types.ts'
 
+const list = new Intl.ListFormat('hi')
+const join = (items: string[]): string => list.format(items)
+
 export const hi: Copy = {
   entity: {
     student: 'बच्चे', father: 'पिता', mother: 'माँ', grandfather: 'दादाजी', grandmother: 'दादीजी',
@@ -10,7 +13,7 @@ export const hi: Copy = {
     fullName: { one: 'नाम', many: 'नाम' }, dateOfBirth: { one: 'जन्म तिथि', many: 'जन्म तिथियाँ' },
   },
   something: { one: 'जानकारी', many: 'जवाब' },
-  join: (items) => new Intl.ListFormat('hi').format(items),
+  join,
   reading: 'ठीक है। मैं आपके दस्तावेज़ पढ़ रही हूँ।',
   completed: (filled, total, byHand, questions) =>
     `${total} में से ${filled} खाने भर गए हैं। ${byHand} दस्तख़त और तारीख़ें आपको ही भरनी हैं। ${questions === 0 ? 'मेरा कोई सवाल नहीं है।' : `मेरे ${questions} सवाल हैं।`}`,
@@ -41,7 +44,12 @@ export const hi: Copy = {
   overview: 'ये रहे आपके सारे फ़ॉर्म।',
   remaining: (questions, byHand, forms) =>
     `${questions > 0 ? `मेरे ${questions} सवाल बाक़ी हैं। ` : ''}${forms} फ़ॉर्म में ${byHand} दस्तख़त और तारीख़ें बाक़ी हैं।`,
-  sharePreview: (recipient, hidden, examples) => `${recipient} के लिए मैं ${hidden} खाने छिपाऊँगी, जैसे ${examples}। क्या कॉपी बना दूँ?`,
+  sharePreview: ({ recipient, forms, everyForm, hidden, examples }) => {
+    const sent = everyForm ? `सभी ${forms.length} फॉर्म` : `सिर्फ़ ${join(forms)}`
+    const blacked = hidden === 0 ? '' : `, और उसमें ${hidden} खाने छिपाऊँगी${hidden > examples.length ? ', जैसे' : ':'} ${join(examples)}`
+    return `${recipient} के लिए मैं ${sent} की कॉपी बनाऊँगी${blacked}। क्या बना दूँ?`
+  },
+  shareNothing: (recipient) => `${recipient} के काम की कोई जानकारी नहीं मिली। किस फॉर्म की कॉपी बनाऊँ?`,
   shareReady: (recipient) => `${recipient} की कॉपी Box में है। मैंने उसे दोबारा खोलकर जाँचा, छिपाई हुई जानकारी सच में हट चुकी है।`,
   shareBlocked: 'मैंने वह कॉपी रोक दी, क्योंकि उसमें छिपाई हुई जानकारी पढ़ी जा सकती थी। कुछ सेव नहीं हुआ।',
   finalised: (form) => `${form} पूरा हो गया। अब मैं इसे नहीं बदलूँगी।`,
