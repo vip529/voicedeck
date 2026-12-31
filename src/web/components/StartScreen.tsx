@@ -25,10 +25,10 @@ const OwnPapers = ({ summary, client, onOpen, onChange }: PartProps) => {
   const ready = summary.library.forms.length > 0
   return (
     <>
-      <div className="mt-10 grid gap-6 lg:mt-12 lg:grid-cols-2 lg:gap-8">
+      <div className="mt-9 grid gap-6 lg:mt-10 lg:grid-cols-2 lg:gap-8">
         {FILE_KINDS.map((kind) => <DropZone key={kind} client={client} kind={kind} files={summary.library[kind]} onChange={onChange} />)}
       </div>
-      <div className="mt-8 flex min-h-14 flex-wrap items-center gap-x-7 gap-y-4">
+      <div className="mt-7 flex min-h-14 flex-wrap items-center gap-x-7 gap-y-4">
         <button
           type="button" disabled={!ready} onClick={onOpen}
           className="flex h-14 items-center gap-3 rounded-full bg-active px-7 text-lead font-medium whitespace-nowrap text-on-active shadow-lift transition-opacity disabled:opacity-35 disabled:shadow-none"
@@ -44,7 +44,7 @@ const OwnPapers = ({ summary, client, onOpen, onChange }: PartProps) => {
 const Sample = ({ summary, client, onOpen, onChange }: PartProps) => {
   const { forms, documents } = summary.library
   return (
-    <section aria-label={UI.sample.title} className="mt-14 flex flex-col gap-8 border-t border-line pt-10 sm:flex-row sm:items-center sm:gap-10 lg:mt-16">
+    <section aria-label={UI.sample.title} className="mt-12 flex flex-col gap-8 border-t border-line pt-10 sm:flex-row sm:items-center sm:gap-10 lg:mt-9 lg:pt-8">
       <div aria-hidden="true" className="flex pl-1">
         {forms.map((form, index) => (
           <div key={form.path} style={{ marginLeft: index === 0 ? 0 : -START.fan.overlap, rotate: `${(index - (forms.length - 1) / 2) * START.fan.turn}deg` }}>
@@ -73,10 +73,10 @@ export const StartScreen = ({ onOpen }: Props) => {
   const sample = packages?.get('school')
   return (
     <main className="h-full overflow-y-auto">
-      <div className="mx-auto px-6 pt-8 pb-16 md:px-14 lg:pt-10" style={{ maxWidth: START.maxWidth }}>
+      <div className="mx-auto px-6 pt-8 pb-14 md:px-14" style={{ maxWidth: START.maxWidth }}>
         <p className="text-lead font-semibold tracking-[-0.01em]">{UI.name}</p>
-        <h1 className="mt-12 text-[2.25rem] leading-[1.1] font-semibold tracking-[-0.02em] text-balance lg:mt-16 lg:text-[3rem]">{UI.home.title}</h1>
-        <p className="mt-4 max-w-[38rem] text-lead text-pretty text-quiet">{UI.home.about}</p>
+        <h1 className="mt-10 text-[2.25rem] leading-[1.1] font-semibold tracking-[-0.02em] text-balance lg:text-[2.75rem]">{UI.home.title}</h1>
+        <p className="mt-3 text-lead text-pretty text-quiet">{UI.home.about}</p>
         {own && sample && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={FADE}>
             <OwnPapers summary={own} client={OWN} onOpen={() => onOpen(own.id)} onChange={refresh} />

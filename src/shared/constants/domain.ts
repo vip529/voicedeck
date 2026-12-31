@@ -5,7 +5,7 @@ export const ENTITIES = [
 ] as const
 
 export const ATTRIBUTES = [
-  'fullName', 'dateOfBirth', 'gender', 'nationality', 'maritalStatus', 'idNumber', 'relation', 'occupation', 'income', 'phone', 'email', 'address',
+  'fullName', 'dateOfBirth', 'gender', 'nationality', 'maritalStatus', 'relation', 'occupation', 'phone', 'email', 'address',
   'classApplied', 'previousSchool', 'pickupPoint', 'bloodGroup', 'allergies', 'medication',
   'feeAmount', 'feeDueDate', 'bankName', 'accountNumber', 'ifsc', 'signature', 'signedDate', 'other',
 ] as const
@@ -26,8 +26,8 @@ type Attribute = (typeof ATTRIBUTES)[number]
 type Category = (typeof CATEGORIES)[number]
 
 export const CATEGORY_BY_ATTRIBUTE: Record<Attribute, Category> = {
-  fullName: 'identity', dateOfBirth: 'identity', gender: 'identity', nationality: 'identity', maritalStatus: 'identity', idNumber: 'identity', relation: 'identity',
-  occupation: 'identity', income: 'financial', phone: 'contact', email: 'contact', address: 'address', pickupPoint: 'address',
+  fullName: 'identity', dateOfBirth: 'identity', gender: 'identity', nationality: 'identity', maritalStatus: 'identity', relation: 'identity',
+  occupation: 'identity', phone: 'contact', email: 'contact', address: 'address', pickupPoint: 'address',
   classApplied: 'education', previousSchool: 'education',
   bloodGroup: 'medical', allergies: 'medical', medication: 'medical',
   feeAmount: 'financial', feeDueDate: 'financial', bankName: 'financial', accountNumber: 'financial', ifsc: 'financial',

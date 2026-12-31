@@ -30,7 +30,7 @@ export const DropZone = ({ client, kind, files, onChange }: Props) => {
   return (
     <section
       aria-label={title}
-      className={`flex flex-col rounded-3xl border border-dashed p-7 transition-colors duration-300 sm:p-9 ${over ? 'border-active bg-active-wash' : 'border-line'}`}
+      className={`flex flex-col rounded-3xl border border-dashed p-7 transition-colors duration-300 sm:p-8 ${over ? 'border-active bg-active-wash' : 'border-faint/70'}`}
       onDragOver={(event) => {
         if (!carriesFiles(event)) return
         event.preventDefault()
@@ -45,7 +45,7 @@ export const DropZone = ({ client, kind, files, onChange }: Props) => {
     >
       <h2 className="text-lead font-semibold">{title}</h2>
       <p className="mt-1 text-body text-quiet">{hint}</p>
-      <ul className="mt-8 flex flex-wrap gap-x-7 gap-y-8">
+      <ul className="mt-6 flex flex-wrap gap-x-7 gap-y-8">
         {files.map((file) => (
           <li key={file.path} className="group relative" style={{ width }}>
             <PaperThumb url={client.fileUrl(kind, file)} width={width} className="rounded-[3px]" />

@@ -20,7 +20,7 @@ const labelAbove = (field: PdfField, lines: readonly TextLine[]): TextLine | und
 
 const labelBeside = (field: PdfField, lines: readonly TextLine[]): TextLine | undefined =>
   lines
-    .filter(({ rect }) => rect.y < bottom(field.rect) && bottom(rect) > middle(field.rect)
+    .filter(({ rect }) => rect.y < bottom(field.rect) && bottom(rect) > field.rect.y
       && rect.x < field.rect.x && field.rect.x - right(rect) < REACH.beside)
     .sort((a, b) => right(b.rect) - right(a.rect))[0]
 
@@ -30,7 +30,7 @@ export const describeBoxes = (fields: readonly PdfField[], lines: readonly TextL
     const onPage = lines.filter(({ page }) => page === field.page)
     const label = labelAbove(field, onPage) ?? labelBeside(field, onPage)
     const heading = onPage
-      .filter(({ rect, size }) => rect.y < field.rect.y && size > (label?.size ?? 0) * HEADING_RATIO)
+      .filter(({ rect, size }) => label && rect.y < field.rect.y && size > label.size * HEADING_RATIO)
       .sort((a, b) => b.rect.y - a.rect.y)[0]
     const printed = label && label.text.length <= LABEL_LENGTH ? label.text : ''
     return { name: `box${index + 1}`, label: printed || field.hint || label?.text || field.name, section: heading?.text ?? '', hint: field.hint }

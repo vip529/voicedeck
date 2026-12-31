@@ -20,5 +20,5 @@ export const COMPACT_WIDTH = 900
 
 /** The start screen. */
 export const START = {
-  maxWidth: 1240, paper: { width: 104, height: 104 * (PAPER.height / PAPER.width) }, fan: { width: 58, overlap: 26, turn: 3 },
+  maxWidth: 1280, paper: { width: 92, height: 92 * (PAPER.height / PAPER.width) }, fan: { width: 58, overlap: 26, turn: 3 },
 } as const

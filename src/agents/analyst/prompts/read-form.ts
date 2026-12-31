@@ -16,7 +16,8 @@ export const READ_FORM = `You work out what each box on a blank form is really a
 Different labels can mean the same thing: "Father's mobile", "Guardian contact (father)" and "Daytime number" in the father's section are all the father's phone. Rules:
 - entity: whose information it is. The word in brackets, the section and the box beside it tell you who is meant. Bank details are "bank".
 - attribute: "phone", "address" and so on. Use "other" only if nothing on the list fits.
-- detail: empty for everything on the list. For "other", two or three plain words that name the information itself, such as "monthly rent" or "vehicle number". If one form asks for several of the same kind, such as Reference 1 and Reference 2, it is the number.
+- If the words do not tell you what a box is for, use entity "other", attribute "other" and an empty detail. Never guess it from the boxes around it.
+- detail: empty for everything on the list. For "other", two or three plain words that name the information itself, such as "monthly rent", "yearly salary" or "passport number". If one form asks for several of the same kind, such as Reference 1 and Reference 2, it is the number.
 - variant: only for addresses. "current" for home, correspondence, billing or pick up; "permanent" when the form says permanent; "previous" for a former one. Otherwise "none".
 - purpose: why the form wants it. "emergency" if the person is to be called in an emergency, "pickup" for collecting or transporting someone, "billing" for the payer or the payment, "consent" for signatures and their dates, otherwise "general".
 - A signature is attribute "signature". The date beside it is "signedDate". Both belong to the person who signs.
