@@ -2,7 +2,7 @@ import { z } from 'zod'
 import type { Config } from '../config.ts'
 import { findConnector } from '../gateway.ts'
 import { request } from '../http.ts'
-import type { Completion, Effort } from './types.ts'
+import { type Completion, tiersOf } from './types.ts'
 
 const MESSAGES_PATH = '/v1/messages'
 const API_VERSION = '2023-06-01'
@@ -13,14 +13,15 @@ const ResponseSchema = z.object({ content: z.array(z.object({ type: z.string(), 
 
 export const createAnthropic = async (config: Config): Promise<Completion> => {
   const base = await findConnector(config, 'anthropic')
-  const models: Record<Effort, string> = { fast: config.LLM_FAST_MODEL, smart: config.LLM_SMART_MODEL }
+  const tiers = tiersOf(config)
   return async ({ system, prompt, jsonSchema, effort }) => {
+    const { model, timeoutMs } = tiers[effort]
     const response = await request(base + MESSAGES_PATH, {
       method: 'POST',
-      timeoutMs: config.LLM_TIMEOUT_MS,
+      timeoutMs,
       headers: { 'content-type': 'application/json', 'anthropic-version': API_VERSION },
       body: JSON.stringify({
-        model: models[effort], max_tokens: MAX_TOKENS, system, messages: [{ role: 'user', content: prompt }],
+        model, max_tokens: MAX_TOKENS, system, messages: [{ role: 'user', content: prompt }],
         tools: [{ name: TOOL_NAME, description: 'Give the answer.', input_schema: jsonSchema }],
         tool_choice: { type: 'tool', name: TOOL_NAME },
       }),

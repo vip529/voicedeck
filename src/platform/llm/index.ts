@@ -27,12 +27,12 @@ export const createLlm = async (config: Config): Promise<Llm> => {
       const jsonSchema = z.toJSONSchema(schema, { target: 'draft-7' })
       let problem = ''
       for (let attempt = 1; ; attempt += 1) {
-        const output = await complete({ system, prompt: prompt + problem, jsonSchema, effort })
         try {
-          return schema.parse(parseLoose(output))
+          return schema.parse(parseLoose(await complete({ system, prompt: prompt + problem, jsonSchema, effort })))
         } catch (error) {
+          console.warn('The model did not give a usable answer:', error)
           if (attempt >= ATTEMPTS) throw error
-          problem = `\n\nYour last answer was not valid: ${error instanceof Error ? error.message : String(error)}`
+          problem = error instanceof z.ZodError ? `\n\nYour last answer was not valid: ${error.message}` : ''
         }
       }
     },

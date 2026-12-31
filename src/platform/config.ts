@@ -14,9 +14,10 @@ const ConfigSchema = z.object({
   DISK_ROOT: z.string().default('.data'),
 
   LLM: z.enum(LLM_KINDS).default('claude-code'),
-  LLM_FAST_MODEL: z.string().default('haiku'),
+  LLM_FAST_MODEL: z.string().default('sonnet'),
   LLM_SMART_MODEL: z.string().default('sonnet'),
-  LLM_TIMEOUT_MS: z.coerce.number().default(90_000),
+  LLM_FAST_TIMEOUT_MS: z.coerce.number().default(15_000),
+  LLM_SMART_TIMEOUT_MS: z.coerce.number().default(60_000),
 
   GATEWAY_HOST: z.string().default('http://sprite.internal'),
   BOX_URL: z.string().optional(),
