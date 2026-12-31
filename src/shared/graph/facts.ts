@@ -1,7 +1,7 @@
 import type { Candidate, Evidence, Fact, Graph, Workspace } from '../contracts/document.ts'
 import type { Question } from '../contracts/change.ts'
 import { MANUAL_ATTRIBUTES } from '../constants/domain.ts'
-import { factId, sameValue } from '../utils/facts.ts'
+import { factId, isPartOfName, sameValue } from '../utils/facts.ts'
 
 export type Finding = Pick<Fact, 'entity' | 'attribute' | 'variant'> & { value: string; evidence: Evidence }
 
@@ -10,6 +10,15 @@ const newestDate = (candidate: Candidate): string =>
 
 /** Newest first, so the first candidate is always the one to suggest. */
 const byDate = (a: Candidate, b: Candidate): number => newestDate(b).localeCompare(newestDate(a))
+
+/** "Aarav" and "Aarav Sharma" are one name written twice, not two different answers. */
+const foldShortNames = (fact: Fact): Fact => {
+  if (fact.attribute !== 'fullName') return fact
+  const candidates = fact.candidates.map(({ value, evidence }) => ({ value, evidence: [...evidence] }))
+  const longerThan = (short: Candidate): Candidate | undefined => candidates.find((other) => isPartOfName(short.value, other.value))
+  for (const short of candidates) longerThan(short)?.evidence.push(...short.evidence)
+  return { ...fact, candidates: candidates.filter((candidate) => !longerThan(candidate)).sort(byDate) }
+}
 
 export const mergeFindings = (findings: readonly Finding[]): Fact[] => {
   const facts = new Map<string, Fact>()
@@ -22,7 +31,7 @@ export const mergeFindings = (findings: readonly Finding[]): Fact[] => {
     fact.candidates.sort(byDate)
     facts.set(id, fact)
   }
-  return [...facts.values()]
+  return [...facts.values()].map(foldShortNames)
 }
 
 export const findingsOf = (facts: readonly Fact[]): Finding[] =>

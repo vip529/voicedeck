@@ -10,3 +10,9 @@ export const normalise = (value: string): string => {
 }
 
 export const sameValue = (a: string, b: string): boolean => normalise(a) === normalise(b)
+
+export const isPartOfName = (short: string, long: string): boolean => {
+  const words = long.toLowerCase().split(/\s+/)
+  const parts = short.toLowerCase().split(/\s+/)
+  return parts.length < words.length && parts.every((part) => words.includes(part))
+}

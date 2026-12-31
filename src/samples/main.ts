@@ -1,7 +1,9 @@
 import { readConfig } from '../platform/config.ts'
 import { createStore } from '../platform/store/index.ts'
+import { writeJson } from '../platform/store/json.ts'
+import { EMPTY_GRAPH, EMPTY_WORKSPACE } from '../platform/store/state.ts'
 import { MEDIA_TYPES } from '../shared/constants/media.ts'
-import { EXTENSIONS, FOLDERS } from '../shared/constants/paths.ts'
+import { EXTENSIONS, FILES, FOLDERS } from '../shared/constants/paths.ts'
 import { FAMILY } from './data/family.ts'
 import { FORMS } from './data/forms.ts'
 import { SOURCES, UPDATED_ADDRESS_PROOF } from './data/sources.ts'
@@ -14,6 +16,7 @@ const store = await createStore(readConfig())
 const swap = process.argv.includes(SWAP_FLAG)
 
 if (!swap) {
+  await Promise.all([writeJson(store, FILES.graph, EMPTY_GRAPH), writeJson(store, FILES.workspace, EMPTY_WORKSPACE)])
   for (const form of FORMS) {
     const bytes = await renderForm(form, FAMILY.school.name)
     await store.write(`${FOLDERS.forms}/${form.id}${EXTENSIONS.pdf}`, bytes, MEDIA_TYPES.pdf)
