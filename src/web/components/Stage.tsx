@@ -11,6 +11,7 @@ import { Sheet } from './Sheet.tsx'
 type Props = {
   library: Library
   graph: Graph
+  names: ReadonlyMap<string, string>
   boxes: readonly Box[]
   view: View
   poses: ReadonlyMap<string, Pose>
@@ -19,7 +20,7 @@ type Props = {
 }
 
 /** All the paper there is. It is never swapped out, only moved. */
-export const Stage = ({ library, graph, boxes, view, poses, scrolled, onView }: Props) => {
+export const Stage = ({ library, graph, names, boxes, view, poses, scrolled, onView }: Props) => {
   const evidence = view.mode === 'compare' ? evidenceFor(graph.facts.find((fact) => fact.id === view.factId)?.candidates ?? []) : []
   return (
     <>
@@ -29,7 +30,7 @@ export const Stage = ({ library, graph, boxes, view, poses, scrolled, onView }: 
         const own = boxes.filter((box) => box.field.formId === form.id)
         return pose && (
           <Sheet
-            key={form.path} url={formUrl(form.id, form.sha)} label={graph.forms.find(({ id }) => id === form.id)?.title ?? form.id}
+            key={form.path} url={formUrl(form.id, form.sha)} label={names.get(form.path) ?? form.id}
             pose={pose} raised={open} byHand={scrolled && open} onOpen={open ? null : () => onView({ mode: 'focus', formId: form.id, fieldId: null })}
           >
             {own.map((box, order) => (
@@ -44,7 +45,7 @@ export const Stage = ({ library, graph, boxes, view, poses, scrolled, onView }: 
       {library.documents.map((file) => {
         const pose = poses.get(file.path)
         return pose && (
-          <Sheet key={file.path} url={documentUrl(file.id, file.sha)} label={graph.sources.find(({ id }) => id === file.id)?.title ?? file.id} pose={pose} raised={false} byHand={scrolled && pose.travel !== undefined} onOpen={null}>
+          <Sheet key={file.path} url={documentUrl(file.id, file.sha)} label={names.get(file.path) ?? file.id} pose={pose} raised={false} byHand={scrolled && pose.travel !== undefined} onOpen={null}>
             {evidence.map((item, index) => item.documentId === file.id && <Evidence key={item.value} rect={item.rect} newest={index === 0} />)}
           </Sheet>
         )

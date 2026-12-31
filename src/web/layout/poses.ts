@@ -1,7 +1,7 @@
 import type { Candidate, Rect } from '../../shared/contracts/document.ts'
 import type { Library, View } from '../../shared/contracts/session.ts'
 import type { Point, Size } from '../lib/types.ts'
-import { COMPACT_WIDTH, COMPARE, FOCUS, FRAME, PACKAGE, PAPER } from './constants.ts'
+import { COMPACT_WIDTH, COMPARE, FOCUS, FRAME, INDEX, PACKAGE, PAPER } from './constants.ts'
 
 /** The highest and lowest place for the top edge of a page that is taller than the screen. */
 type Travel = { low: number; high: number }
@@ -67,10 +67,28 @@ const layPackage = ({ screen, library }: Scene, poses: Map<string, Pose>): void 
   }))
 }
 
+const focusWidth = (screen: Size): number =>
+  isCompact(screen) ? screen.width - 2 * FRAME.compactSide : Math.min(FOCUS.maxWidth, screen.width * FOCUS.share)
+
+type IndexRows = { x: number; width: number; height: number; thumb: Size; y: (index: number) => number }
+
+/** The rows line up with the logo on the left, and shrink before they would run off a low screen. */
+export const indexRows = (count: number, screen: Size): IndexRows => {
+  const stage = screen.height - FRAME.top - FRAME.bottom - 2 * FOCUS.edge
+  const height = Math.min(INDEX.rowHeight, stage / Math.max(count, 1) - INDEX.rowGap)
+  const thumb = Math.min(INDEX.thumb, (height - INDEX.inset) / RATIO)
+  const x = FRAME.side - INDEX.inset
+  return {
+    x, height, thumb: { width: thumb, height: thumb * RATIO },
+    width: Math.min(INDEX.maxWidth, (screen.width - focusWidth(screen)) / 2 - INDEX.gap - x),
+    y: (index) => FRAME.top + FOCUS.edge + index * (height + INDEX.rowGap),
+  }
+}
+
 const layFocus = ({ view, screen, library, target }: Scene, poses: Map<string, Pose>): void => {
   if (view.mode !== 'focus') return
   const compact = isCompact(screen)
-  const width = compact ? screen.width - 2 * FRAME.compactSide : Math.min(FOCUS.maxWidth, screen.width * FOCUS.share)
+  const width = focusWidth(screen)
   const scale = width / PAPER.width
   const height = width * RATIO
   const stage = screen.height - FRAME.top - FRAME.bottom
@@ -78,13 +96,13 @@ const layFocus = ({ view, screen, library, target }: Scene, poses: Map<string, P
   const travel = travelOf(FRAME.top, stage, height, FOCUS.edge)
   const y = clamp(FRAME.top + stage * FOCUS.fieldAt - centre, travel.low, travel.high)
   const x = compact ? FRAME.compactSide : (screen.width - width) / 2
-  const stripHeight = library.forms.length * (FOCUS.strip * RATIO + FOCUS.stripGap) - FOCUS.stripGap
+  const rows = indexRows(library.forms.length, screen)
   library.forms.forEach(({ id, path }, index) => {
     if (id === view.formId) poses.set(path, { x, y, scale, opacity: 1, layer: 2, travel })
     else {
       poses.set(path, {
-        x: FRAME.side, y: FRAME.top + (stage - stripHeight) / 2 + index * (FOCUS.strip * RATIO + FOCUS.stripGap),
-        scale: FOCUS.strip / PAPER.width, opacity: compact ? 0 : 1, layer: 1,
+        x: rows.x + INDEX.inset, y: rows.y(index) + (rows.height - rows.thumb.height) / 2,
+        scale: rows.thumb.width / PAPER.width, opacity: compact ? 0 : 1, layer: 1,
       })
     }
   })

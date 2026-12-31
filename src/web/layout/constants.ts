@@ -3,9 +3,12 @@ export const PAPER = { width: 595.28, height: 841.89 } as const
 
 export const FRAME = { top: 64, bottom: 212, side: 56, compactSide: 20, compactGap: 16 } as const
 
-export const PACKAGE = { gap: 28, heading: 40, tray: 118, trayGap: 26, trayWidth: 72, trayPaperGap: 18, maxWidth: 300, compactColumns: 3 } as const
+export const PACKAGE = { gap: 28, heading: 40, tray: 128, trayGap: 26, trayWidth: 58, trayPaperGap: 46, maxWidth: 300, compactColumns: 3 } as const
 
-export const FOCUS = { maxWidth: 760, share: 0.5, note: 270, noteGap: 40, strip: 58, stripGap: 14, fieldAt: 0.42, edge: 24 } as const
+export const FOCUS = { maxWidth: 760, share: 0.5, note: 270, noteGap: 40, fieldAt: 0.42, edge: 24 } as const
+
+/** The list of forms beside the open one. */
+export const INDEX = { maxWidth: 256, rowHeight: 84, rowGap: 6, thumb: 44, inset: 12, gap: 36 } as const
 
 export const COMPARE = { heading: 132, gap: 36, maxWidth: 720, evidenceAt: 0.36 } as const
 

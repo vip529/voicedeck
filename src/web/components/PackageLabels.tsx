@@ -1,48 +1,58 @@
 import { motion } from 'motion/react'
-import type { Graph } from '../../shared/contracts/document.ts'
 import type { Library, SessionState } from '../../shared/contracts/session.ts'
 import { Check } from 'lucide-react'
-import { UI } from '../copy/en.ts'
-import { PAPER } from '../layout/constants.ts'
+import { PACKAGE, PAPER } from '../layout/constants.ts'
 import type { Pose } from '../layout/poses.ts'
-import { type Box, countBoxes } from '../lib/boxes.ts'
+import type { Box } from '../lib/boxes.ts'
 import { FADE } from '../theme/motion.ts'
+import { FormProgress } from './FormProgress.tsx'
 
-type Props = { library: Library; graph: Graph; state: SessionState; boxes: readonly Box[]; poses: ReadonlyMap<string, Pose> }
+type Props = {
+  library: Library
+  names: ReadonlyMap<string, string>
+  state: SessionState
+  boxes: readonly Box[]
+  poses: ReadonlyMap<string, Pose>
+  compact: boolean
+}
 
-const HEADING_LIFT = 32
+const HEADING = PACKAGE.heading - 6
 const BADGE = 20
-const readable = (id: string): string => id.replace(/[-_]+/g, ' ').replace(/^./, (letter) => letter.toUpperCase())
+const TRAY_LABEL = { width: PACKAGE.trayWidth + PACKAGE.trayPaperGap - 8, drop: 8 } as const
 
-/** The name and progress above each form. */
-export const PackageLabels = ({ library, graph, state, boxes, poses }: Props) => (
+/** The name of every paper on the desk, and how far along each form is. */
+export const PackageLabels = ({ library, names, state, boxes, poses, compact }: Props) => (
   <>
     {library.forms.map(({ id, path }) => {
       const pose = poses.get(path)
-      const own = boxes.filter((box) => box.field.formId === id)
-      const unsure = countBoxes(own, 'uncertain') + countBoxes(own, 'missing')
-      const final = state.workspace.status[id] === 'final'
       return pose && (
         <motion.div
-          key={path} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={FADE}
-          className="pointer-events-none absolute flex items-baseline justify-between gap-3 text-note"
-          style={{ left: pose.x, top: pose.y - HEADING_LIFT, width: PAPER.width * pose.scale }}
+          key={path} initial={{ opacity: 0 }} animate={{ opacity: pose.opacity }} exit={{ opacity: 0 }} transition={FADE}
+          className="pointer-events-none absolute flex items-end justify-between gap-3 pb-2"
+          style={{ left: pose.x, top: pose.y - HEADING, width: PAPER.width * pose.scale, height: HEADING }}
         >
-          <span className="truncate font-medium">{graph.forms.find((form) => form.id === id)?.title ?? readable(id)}</span>
-          {own.length > 0 && (
-            <span className={`hidden shrink-0 items-center gap-1 md:flex ${unsure > 0 ? 'text-unsure' : 'text-quiet'}`}>
-              {final && <Check aria-label={UI.status.final} className="size-3.5 text-sure" />}
-              {countBoxes(own, 'filled')}/{own.length}
-            </span>
-          )}
+          <span className={compact ? 'line-clamp-2 text-xs leading-tight font-medium' : 'truncate text-body font-semibold'}>{names.get(path)}</span>
+          {!compact && <FormProgress brief boxes={boxes.filter((box) => box.field.formId === id)} final={state.workspace.status[id] === 'final'} />}
         </motion.div>
+      )
+    })}
+    {!compact && library.documents.map(({ path }) => {
+      const pose = poses.get(path)
+      return pose && (
+        <motion.p
+          key={path} initial={{ opacity: 0 }} animate={{ opacity: pose.opacity }} exit={{ opacity: 0 }} transition={FADE}
+          className="pointer-events-none absolute line-clamp-2 text-center text-xs leading-tight text-balance text-quiet"
+          style={{ left: pose.x + (PAPER.width * pose.scale - TRAY_LABEL.width) / 2, top: pose.y + PAPER.height * pose.scale + TRAY_LABEL.drop, width: TRAY_LABEL.width }}
+        >
+          {names.get(path)}
+        </motion.p>
       )
     })}
     {library.documents.map(({ id, path }) => {
       const pose = poses.get(path)
       return pose && state.activity.analyst === 'reading' && state.read.sources.includes(id) && (
         <motion.span
-          key={path} className="pointer-events-none absolute z-10 grid size-5 place-items-center rounded-full bg-sure text-desk"
+          key={`read:${path}`} className="pointer-events-none absolute z-10 grid size-5 place-items-center rounded-full bg-sure text-desk"
           style={{ left: pose.x + PAPER.width * pose.scale - BADGE / 2, top: pose.y - BADGE / 2 }}
           initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0 }} transition={FADE}
         >

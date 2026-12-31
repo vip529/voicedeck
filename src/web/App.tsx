@@ -6,6 +6,7 @@ import { Caption } from './components/Caption.tsx'
 import { CompareHeadings } from './components/CompareHeadings.tsx'
 import { Dock, type DockState } from './components/Dock.tsx'
 import { Floor } from './components/Floor.tsx'
+import { FormIndex } from './components/FormIndex.tsx'
 import { MarginNote } from './components/MarginNote.tsx'
 import { PackageLabels } from './components/PackageLabels.tsx'
 import { Ripple } from './components/Ripple.tsx'
@@ -19,6 +20,7 @@ import { sendText } from './lib/api.ts'
 import { boxesOf } from './lib/boxes.ts'
 import { useAudio } from './state/use-audio.ts'
 import { useMicrophone } from './state/use-microphone.ts'
+import { useNames } from './state/use-names.ts'
 import { useScroll } from './state/use-scroll.ts'
 import { useScreen } from './state/use-screen.ts'
 import { useSession } from './state/use-session.ts'
@@ -53,6 +55,7 @@ export const App = () => {
   const speaker = useSpeaker({ lines, rate: state?.rate ?? NORMAL_RATE, enabled: audio !== null, context: audio?.context ?? null, onLine })
   const { hearing } = useMicrophone({ stream: audio?.stream ?? null, open: !muted && !speaker.speaking, onProblem: reportProblem })
 
+  const names = useNames(library, graph)
   const boxes = useMemo(() => (graph && state ? boxesOf(graph, state) : []), [graph, state])
   const focused = view.mode === 'focus' ? boxes.find(({ field }) => field.id === view.fieldId) : undefined
   const compared = view.mode === 'compare' ? graph?.facts.find(({ id }) => id === view.factId) : undefined
@@ -87,9 +90,12 @@ export const App = () => {
 
   return (
     <main className="relative h-full overflow-hidden" onClick={({ target, currentTarget }) => { if (target === currentTarget) showAll() }}>
-      <Stage library={library} graph={graph} boxes={boxes} view={view} poses={shownPoses} scrolled={scrolled} onView={show} />
+      <Stage library={library} graph={graph} names={names} boxes={boxes} view={view} poses={shownPoses} scrolled={scrolled} onView={show} />
       <AnimatePresence>
-        {view.mode === 'package' && <PackageLabels key="labels" library={library} graph={graph} state={state} boxes={boxes} poses={poses} />}
+        {view.mode === 'package' && <PackageLabels key="labels" library={library} names={names} state={state} boxes={boxes} poses={shownPoses} compact={isCompact(screen)} />}
+        {view.mode === 'focus' && !isCompact(screen) && (
+          <FormIndex key="index" library={library} names={names} state={state} boxes={boxes} openId={view.formId} screen={screen} onView={show} />
+        )}
         {focused && focusPose && !isCompact(screen) && (
           <MarginNote key={focused.field.id} box={focused} fact={graph.facts.find(({ id }) => id === focused.field.factId)} pose={focusPose} screen={screen} onView={show} />
         )}
@@ -101,7 +107,7 @@ export const App = () => {
       {view.mode === 'package' && <Floor state={state} boxes={boxes} library={library} top={floor} />}
       <TopBar state={state} boxes={boxes} connected={connected} onBack={view.mode === 'package' ? null : showAll} />
       <footer className="absolute inset-x-0 bottom-0 z-20 flex flex-col items-center justify-end gap-4 bg-desk px-5 pb-6" style={{ height: FRAME.bottom }}>
-        <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-full h-10 bg-linear-to-t from-desk to-transparent" />
+        {view.mode !== 'package' && <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-full h-10 bg-linear-to-t from-desk to-transparent" />}
         <motion.div key={caption.text} className="flex flex-1 items-center" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={FADE}>
           <Caption text={caption.text} language={caption.language} quiet={waiting} speaking={speaker.speaking} progress={speaker.progress} />
         </motion.div>
