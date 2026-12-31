@@ -32,6 +32,7 @@ export type Copy = {
   nothingPending: string
   arrived: (document: string, counts: Counts) => string
   showing: (what: string) => string
+  signature: (who: string) => string
   evidence: (count: number) => string
   overview: string
   remaining: (questions: number, byHand: number, forms: number) => string

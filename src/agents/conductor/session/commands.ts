@@ -183,7 +183,9 @@ export const createCommands = (channel: Channel, store: FileStore, tasks: TaskCl
     overview: async (_command, { copy }) => [{ text: copy.overview, view: PACKAGE }],
     showField: async ({ fieldId }, { copy }) => {
       const field = findField(graph(), fieldId)
-      return [{ text: field ? copy.showing(field.label) : copy.notHeard, view: focus(fieldId) }]
+      if (!field) return [{ text: copy.notHeard }]
+      const text = field.attribute === 'signature' ? copy.signature(copy.entity[field.entity]) : copy.showing(field.label)
+      return [{ text, view: focus(fieldId) }]
     },
     showForm: async ({ formId }, { copy }) => {
       const title = formTitle(graph(), formId)

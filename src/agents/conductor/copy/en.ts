@@ -43,6 +43,7 @@ export const en: Copy = {
   arrived: (document, { changes, forms }) =>
     `A new ${document} has arrived. ${plural(changes, 'box', 'boxes')} on ${plural(forms, 'draft')} still ${changes === 1 ? 'shows' : 'show'} the old details.`,
   showing: (what) => `Here is ${what}.`,
+  signature: (who) => `This is where ${who} signs.`,
   evidence: (count) => (count === 1 ? 'This is where it comes from.' : `Here are the ${count} documents, side by side.`),
   overview: 'Here are all your forms.',
   remaining: (questions, byHand, forms) =>

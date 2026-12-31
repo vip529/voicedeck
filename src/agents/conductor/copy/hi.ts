@@ -40,6 +40,7 @@ export const hi: Copy = {
   nothingPending: 'अभी मैं किसी जवाब का इंतज़ार नहीं कर रही। बताइए, क्या करना है?',
   arrived: (document, { changes, forms }) => `नया ${document} आया है। ${forms} फ़ॉर्म के ${changes} खानों में अब भी पुरानी जानकारी है।`,
   showing: (what) => `यह रहा ${what}।`,
+  signature: (who) => `यहाँ ${who} के दस्तख़त चाहिए।`,
   evidence: (count) => (count === 1 ? 'यह जानकारी यहाँ से आई है।' : `ये रहे ${count} दस्तावेज़, साथ-साथ।`),
   overview: 'ये रहे आपके सारे फ़ॉर्म।',
   remaining: (questions, byHand, forms) =>
