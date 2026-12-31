@@ -1,0 +1,49 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/anek-latin/wdth.css';
+@import '@fontsource-variable/anek-devanagari/wdth.css';
+
+@theme inline {
+  --color-desk: var(--desk);
+  --color-sheet: var(--sheet);
+  --color-ink: var(--ink);
+  --color-quiet: var(--quiet);
+  --color-faint: var(--faint);
+  --color-line: var(--line);
+  --color-active: var(--active);
+  --color-active-wash: var(--activeWash);
+  --color-on-active: var(--onActive);
+  --color-unsure: var(--unsure);
+  --color-unsure-wash: var(--unsureWash);
+  --color-sure: var(--sure);
+  --font-sans: 'Anek Latin Variable', 'Anek Devanagari Variable', system-ui, sans-serif;
+  --shadow-sheet: 0 0 0 1px rgb(var(--shadow) / 0.06), 0 1px 2px rgb(var(--shadow) / 0.06), 0 14px 34px -14px rgb(var(--shadow) / 0.22);
+  --shadow-lift: 0 0 0 1px rgb(var(--shadow) / 0.07), 0 2px 4px rgb(var(--shadow) / 0.06), 0 30px 60px -34px rgb(var(--shadow) / 0.3);
+  --text-note: 0.8125rem;
+  --text-note--line-height: 1.4;
+  --text-body: 0.9375rem;
+  --text-body--line-height: 1.45;
+  --text-lead: 1.25rem;
+  --text-lead--line-height: 1.35;
+  --text-speech: 1.75rem;
+  --text-speech--line-height: 1.3;
+}
+
+@layer base {
+  html, body, #root { height: 100%; }
+  body {
+    overflow: hidden;
+    background: var(--desk);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
+  }
+  button { cursor: pointer; }
+  button:disabled { cursor: default; }
+  :focus-visible { outline: 2px solid var(--active); outline-offset: 3px; border-radius: 4px; }
+  ::selection { background: var(--activeWash); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+}

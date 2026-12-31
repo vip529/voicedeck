@@ -5,8 +5,9 @@ type Counts = { changes: number; forms: number }
 /** Every sentence VoiceDeck says without a model. Add a language by adding one file of this shape. */
 export type Copy = {
   entity: Record<Entity, string>
-  attribute: Partial<Record<Attribute, string>>
+  attribute: Partial<Record<Attribute, { one: string; many: string }>>
   join: (items: string[]) => string
+  something: { one: string; many: string }
   reading: string
   completed: (filled: number, total: number, byHand: number, questions: number) => string
   conflict: (who: string, what: string, count: number, value: string, document: string) => string
@@ -41,4 +42,6 @@ export type Copy = {
   startFirst: string
   notHeard: string
   failed: string
+  rate: string
+  backTo: string
 }

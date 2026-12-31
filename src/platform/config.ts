@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { ENTITIES } from '../shared/constants/domain.ts'
 
 export const AGENTS = ['conductor', 'analyst', 'editor'] as const
 export type AgentName = (typeof AGENTS)[number]
@@ -26,6 +27,9 @@ const ConfigSchema = z.object({
   STT_LANGUAGE: z.string().default('multi'),
   VOICE_EN: z.string().default('flux-priya-en'),
   VOICE_HI: z.string().default('flux-shreya-hi'),
+
+  SPEAKER: z.enum(ENTITIES).default('father'),
+  WEB_ROOT: z.string().default('dist'),
 
   ANALYST_BELL: z.string().default('http://http--voicedeck-analyst--default.sprite.internal/ring'),
   EDITOR_BELL: z.string().default('http://http--voicedeck-editor--default.sprite.internal/ring'),

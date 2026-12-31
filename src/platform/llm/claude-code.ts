@@ -6,8 +6,8 @@ import type { Completion, Effort } from './types.ts'
 const COMMAND = 'claude'
 const ERROR_LIMIT = 400
 
-/** Documents are written by strangers, so the model gets no tools, no settings and no memory. */
-const LOCKED_DOWN = ['--tools', '', '--strict-mcp-config', '--setting-sources', '', '--no-session-persistence']
+/** Documents are written by strangers, so the model gets no tools and no project settings. The user settings hold the sign-in. */
+const LOCKED_DOWN = ['--tools', '', '--strict-mcp-config', '--setting-sources', 'user', '--no-session-persistence']
 
 const OutputSchema = z.object({ is_error: z.boolean().optional(), result: z.string().optional(), structured_output: z.unknown().optional() })
 

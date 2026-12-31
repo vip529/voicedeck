@@ -5,7 +5,11 @@ export const hi: Copy = {
     student: 'बच्चे', father: 'पिता', mother: 'माँ', grandfather: 'दादाजी', grandmother: 'दादीजी',
     household: 'घर', doctor: 'डॉक्टर', school: 'स्कूल', bank: 'बैंक', other: 'इस',
   },
-  attribute: { phone: 'फ़ोन नंबर', email: 'ईमेल', address: 'पता', fullName: 'नाम', dateOfBirth: 'जन्म तिथि' },
+  attribute: {
+    phone: { one: 'फ़ोन नंबर', many: 'फ़ोन नंबर' }, email: { one: 'ईमेल', many: 'ईमेल' }, address: { one: 'पता', many: 'पते' },
+    fullName: { one: 'नाम', many: 'नाम' }, dateOfBirth: { one: 'जन्म तिथि', many: 'जन्म तिथियाँ' },
+  },
+  something: { one: 'जानकारी', many: 'जवाब' },
   join: (items) => new Intl.ListFormat('hi').format(items),
   reading: 'ठीक है। मैं आपके दस्तावेज़ पढ़ रही हूँ।',
   completed: (filled, total, byHand, questions) =>
@@ -43,5 +47,7 @@ export const hi: Copy = {
   reopened: (form) => `${form} फिर से ड्राफ़्ट है।`,
   startFirst: 'मैंने अभी आपके दस्तावेज़ नहीं पढ़े हैं। कहिए: मेरे फ़ॉर्म भर दो।',
   notHeard: 'माफ़ कीजिए, मैं समझ नहीं पाई।',
+  rate: 'ठीक है, अब ऐसे।',
+  backTo: 'अब मेरे सवाल पर लौटते हैं।',
   failed: 'कुछ गड़बड़ हो गई, और मैंने कुछ नहीं बदला। फिर से कोशिश कीजिए।',
 }

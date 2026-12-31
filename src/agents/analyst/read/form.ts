@@ -1,5 +1,5 @@
 import type { Field, Form } from '../../../shared/contracts/document.ts'
-import { EXTENSIONS } from '../../../shared/constants/paths.ts'
+import { idFromName } from '../../../shared/utils/files.ts'
 import { factId } from '../../../shared/utils/facts.ts'
 import type { Llm } from '../../../platform/llm/index.ts'
 import { openPdf, readFields, readLines, readPageSize } from '../../../platform/pdf/read.ts'
@@ -14,7 +14,7 @@ export const readForm = async (llm: Llm, file: StoredFile, bytes: Uint8Array): P
   const lines = readLines(document)
   const pdfFields = readFields(document)
   const boxes = describeBoxes(pdfFields, lines)
-  const formId = file.name.slice(0, -EXTENSIONS.pdf.length)
+  const formId = idFromName(file.name)
   const title = titleOf(lines, formId)
   const reading = await llm.ask({
     system: READ_FORM, schema: FormReadingSchema, effort: 'smart', prompt: describeForm(title, boxes),

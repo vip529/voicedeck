@@ -1,5 +1,6 @@
 import type { Finding } from '../../../shared/graph/facts.ts'
 import type { Source } from '../../../shared/contracts/document.ts'
+import { idFromName } from '../../../shared/utils/files.ts'
 import type { Llm } from '../../../platform/llm/index.ts'
 import { openPdf, readLines, readPageSize } from '../../../platform/pdf/read.ts'
 import type { StoredFile } from '../../../platform/store/types.ts'
@@ -21,7 +22,7 @@ export const readSource = async (llm: Llm, file: StoredFile, bytes: Uint8Array):
     prompt: describeSource(file.name, unique.map((row) => row.map((line) => line.text).join('  |  '))),
   })
   const source: Source = {
-    id: file.name, title: titleOf(lines, reading.title), path: file.path, sha: file.sha, date: reading.date, page: readPageSize(document),
+    id: idFromName(file.name), title: titleOf(lines, reading.title), path: file.path, sha: file.sha, date: reading.date, page: readPageSize(document),
   }
   const findings = reading.facts.flatMap(({ line, value, ...key }) => {
     const row = unique[line] ?? []

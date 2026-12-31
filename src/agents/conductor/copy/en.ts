@@ -7,18 +7,22 @@ export const en: Copy = {
     student: 'your child', father: 'the father', mother: 'the mother', grandfather: 'the grandfather', grandmother: 'the grandmother',
     household: 'your home', doctor: 'the doctor', school: 'the school', bank: 'the bank', other: 'this',
   },
-  attribute: { phone: 'phone number', email: 'email address', address: 'address', fullName: 'name', dateOfBirth: 'date of birth' },
+  attribute: {
+    phone: { one: 'phone number', many: 'phone numbers' }, email: { one: 'email address', many: 'email addresses' },
+    address: { one: 'address', many: 'addresses' }, fullName: { one: 'name', many: 'names' }, dateOfBirth: { one: 'date of birth', many: 'dates of birth' },
+  },
+  something: { one: 'detail', many: 'answers' },
   join: (items) => new Intl.ListFormat('en').format(items),
   reading: 'On it. I am reading your documents now.',
   completed: (filled, total, byHand, questions) =>
     `${filled} of ${total} boxes are filled. ${byHand} are signatures and dates, which only you can do. ${questions === 0 ? 'I have no questions.' : `I have ${plural(questions, 'question')}.`}`,
   conflict: (who, what, count, value, document) =>
-    `I found ${count} different ${what} entries for ${who}. The newest is ${value}, from the ${document}. Should I use that?`,
+    `I found ${count} different ${what} for ${who}. The newest is ${value}, from the ${document}. Should I use that?`,
   missing: (label, form) => `What should I write for ${label}, on the ${form}?`,
   answered: (count) => `Done, in ${plural(count, 'box', 'boxes')}.`,
   allAnswered: (byHand) => `That was my last question. Only ${byHand} signatures and dates are left for you.`,
   preview: ({ changes, forms }) => `${plural(changes, 'box', 'boxes')} on ${plural(forms, 'form')} will change.`,
-  keptPurpose: (count) => `${plural(count, 'similar one')} will stay, as you asked.`,
+  keptPurpose: (count) => `${plural(count, 'similar box', 'similar boxes')} will stay, as you asked.`,
   keptVariant: (count) => `${plural(count, 'box asks', 'boxes ask')} for the permanent address, so I would leave ${count === 1 ? 'that' : 'those'} alone.`,
   keptFinal: (count) => `${plural(count, 'box is', 'boxes are')} on a finished form, so I will not touch ${count === 1 ? 'it' : 'them'}.`,
   keptOther: (count) => `${plural(count, 'other')} will stay as they are.`,
@@ -46,5 +50,7 @@ export const en: Copy = {
   reopened: (form) => `The ${form} is a draft again.`,
   startFirst: 'I have not read your documents yet. Say: complete my forms.',
   notHeard: 'Sorry, I did not catch that.',
+  rate: 'Okay, like this.',
+  backTo: 'Back to my question.',
   failed: 'Something went wrong, and I changed nothing. Please try again.',
 }
