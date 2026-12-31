@@ -10,11 +10,13 @@ import { MEDIA_TYPES } from '../src/shared/constants/media.ts'
 import { PACKAGES } from '../src/shared/constants/packages.ts'
 import { FILE_KINDS, FOLDER_OF } from '../src/shared/constants/uploads.ts'
 import { quiet } from './support/world.ts'
-import { renderRental } from './support/rental.ts'
+import { isPaperSetId, PAPER_SET_IDS, PAPER_SETS, renderPapers } from './support/papers/index.ts'
 
-/** Reads papers that have nothing to do with a school with the real model, and prints every box for a person to judge. */
-const store = createDiskStore(await mkdtemp(join(tmpdir(), 'voicedeck-rental-')))
-const papers = await renderRental()
+/** Reads one of the test sets with the real model, and prints every box for a person to judge. */
+const setId = process.argv[2]
+if (!isPaperSetId(setId)) throw new Error(`Name one of the test sets: ${PAPER_SET_IDS.join(', ')}`)
+const store = createDiskStore(await mkdtemp(join(tmpdir(), 'voicedeck-papers-')))
+const papers = await renderPapers(PAPER_SETS[setId])
 for (const kind of FILE_KINDS) for (const [name, bytes] of papers[kind]) await store.write(`${FOLDER_OF[kind]}/${name}`, bytes, MEDIA_TYPES.pdf)
 
 const started = Date.now()

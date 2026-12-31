@@ -17,10 +17,10 @@ import { EMPTY_WORKSPACE } from '../src/platform/store/state.ts'
 import type { Field, Graph } from '../src/shared/contracts/document.ts'
 import { factId } from '../src/shared/utils/facts.ts'
 import { toFileName } from '../src/shared/utils/files.ts'
-import { renderRental } from './support/rental.ts'
+import { PAPER_SETS, renderPapers } from './support/papers/index.ts'
 
 const RENTAL = 'rental-application.pdf'
-const { forms, documents } = await renderRental()
+const { forms, documents } = await renderPapers(PAPER_SETS['flat-move'])
 const rental = forms.find(([name]) => name === RENTAL)?.[1] ?? new Uint8Array()
 const letter = documents[0]?.[1] ?? new Uint8Array()
 
@@ -37,6 +37,14 @@ describe('papers that VoiceDeck has never seen', () => {
     assert.equal(readPageSizes(document).length, 2)
     assert.equal(leftOut, 3, 'tick boxes are left to the person')
     for (const expected of ['Applicant: Born on', 'Where you live now: Reason for moving', 'Someone to call: Telephone']) assert.ok(labels.includes(expected), expected)
+  })
+
+  it('notices when a form prints its labels under the boxes', async () => {
+    const { forms: jobForms } = await renderPapers(PAPER_SETS['new-job'])
+    const document = openPdf(jobForms.find(([name]) => name === 'joining-form.pdf')?.[1] ?? new Uint8Array())
+    const labels = describeBoxes(readFields(document), readLines(document)).map(({ section, label }) => `${section}: ${label}`)
+    assert.equal(labels[0], 'About you: Name of employee')
+    assert.equal(labels.at(-1), 'Declaration: Date')
   })
 
   it('never cuts off a value, however short the box', () => {
