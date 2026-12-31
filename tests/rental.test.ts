@@ -64,8 +64,8 @@ describe('papers that VoiceDeck has never seen', () => {
 
   it('joins two names for one thing, and ignores a link that does not exist', async () => {
     const graph: Graph = { sources: [], forms: [], facts: [], fields: [field('a', 'household', 'pets'), field('b', 'applicant', 'name of your dog'), field('c', 'other', 'club')] }
-    const links = [{ ask: graph.fields[1]?.factId, means: graph.fields[0]?.factId }, { ask: graph.fields[2]?.factId, means: 'nobody.knows' }]
-    const matched = await matchGaps({ ask: async ({ schema }) => schema.parse({ links }) }, '', graph)
+    const answers = [{ ask: graph.fields[1]?.factId, closest: '', means: graph.fields[0]?.factId }, { ask: graph.fields[2]?.factId, closest: '', means: 'nobody.knows' }]
+    const matched = await matchGaps({ ask: async ({ schema }) => schema.parse({ answers }) }, '', graph)
     assert.deepEqual(matched.fields.map(({ factId: id }) => id), ['household.other.none.pets', 'household.other.none.pets', 'other.other.none.club'])
     const change = planChange('id', matched, EMPTY_WORKSPACE, {
       target: { entity: 'household', attribute: 'other', variant: null, detail: 'Pets' }, value: 'Biscuit',

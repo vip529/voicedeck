@@ -17,7 +17,7 @@ export const MOUNTAIN_TREK: PaperSet = {
       title: 'Travel insurance request', layout: 'beside', nameOf: (name) => `ins_${name}`,
       pages: [[
         { title: 'Person to insure', rows: [['Name as in passport', 'q1'], ['Passport no.', 'q2', { width: 160 }], ['Passport valid until', 'q3', { width: 160 }], ['Nationality', 'q4', { width: 160 }], ['Born on', 'q5', { width: 160 }], ['Telephone', 'q6', { width: 160 }], ['E-mail', 'q7']] },
-        { title: 'Trip', rows: [['Destination', 'q8'], ['First day', 'q9', { width: 160 }], ['Last day', 'q10', { width: 160 }]] },
+        { title: 'Trek to insure', rows: [['Name of the trek', 'q8'], ['Trek starts on', 'q9', { width: 160 }], ['Trek ends on', 'q10', { width: 160 }]] },
         { title: 'Health', rows: [['Conditions we should know of', 'q11', { several: true }]] },
         { title: 'Declaration', rows: [['Signed', 'q12'], ['On', 'q13', { width: 160 }]] },
       ]],
@@ -53,7 +53,7 @@ export const MOUNTAIN_TREK: PaperSet = {
     'about-me': {
       title: 'About me', size: 12,
       lines: [
-        'Updated 10 December 2026', '', 'Phone: +91 90000 41726', 'Email: meera@kulkarni.example', 'Home: 7 Tamarind Court, Aundh, Pune 411007', 'Shoe size: UK 6', 'I am vegetarian.',
+        'Updated 10 December 2026', '', 'Phone: +91 90000 41726', 'Email: meera@kulkarni.example', 'Home: 7 Tamarind Court, Aundh, Pune 411007', 'Shoes and boots: UK size 6', 'I am vegetarian.',
         'In an emergency: my brother, Nikhil Kulkarni, +91 90000 53318',
       ],
     },

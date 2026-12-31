@@ -18,7 +18,7 @@ export const READ_SOURCE = `You read one personal document for someone who is fi
 List every fact in it that a form could ask for. Rules:
 - Whose fact it is matters most. Work it out from the section, the label and the names in the document.
   A person listed as an emergency contact is still that person: a grandfather is "grandfather", the father is "father".
-- If a document only says in a sentence whom to call in an emergency, give that person's full name once more, as entity "emergencyContact" with attribute "fullName", from the line where the full name is written.
+- Whenever a document says whom to call in an emergency, in a list or in a sentence, also give one fact with entity "emergencyContact", attribute "other", detail "whom to call" and that person's name as written there as the value.
 - Use variant "current" for the address where they live or are billed now, "permanent" for a permanent or native address, "previous" for a former one. Everything that is not an address uses variant "none".
 - Someone who is not on the list, such as a manager, is entity "other", and then "detail" says who, such as "manager". A person who works for a company is not the company.
 - Bank name, account number and IFSC belong to "bank".
