@@ -2,7 +2,7 @@ import { type ChangeSet, ChangeSetSchema, type Question } from '../../../shared/
 import type { Activity, Language, SessionState, View } from '../../../shared/contracts/session.ts'
 import type { TaskInput, TaskKind, TaskOutput } from '../../../shared/contracts/task.ts'
 import { TASKS } from '../../../shared/contracts/task.ts'
-import { type Move, MOVES } from '../../../shared/graph/changes.ts'
+import { type Move, MOVES, planAnswer, planChange } from '../../../shared/graph/changes.ts'
 import { openQuestions } from '../../../shared/graph/facts.ts'
 import type { Llm } from '../../../platform/llm/index.ts'
 import { readJson } from '../../../platform/store/json.ts'
@@ -10,6 +10,7 @@ import { loadGraph, loadWorkspace } from '../../../platform/store/state.ts'
 import { historyPath } from '../../../shared/utils/files.ts'
 import type { FileStore } from '../../../platform/store/types.ts'
 import type { TaskClient } from '../../../platform/tasks/client.ts'
+import { createId } from '../../../platform/tasks/names.ts'
 import { COPY, type Copy } from '../copy/index.ts'
 import type { Command } from '../prompts/command.ts'
 import { describeProgress, ExplanationSchema, explainSystem } from '../prompts/explain.ts'
@@ -21,7 +22,7 @@ import {
 const RATES = { slower: 0.8, normal: 1 } as const
 
 const ACTIVITY: Record<TaskKind, Activity> = {
-  complete: 'reading', reread: 'reading', resolve: 'matching', answer: 'matching', planShare: 'planning',
+  complete: 'reading', reread: 'reading', planShare: 'planning',
   apply: 'writing', undo: 'writing', redo: 'writing', finalise: 'writing', share: 'checking',
 }
 
@@ -104,10 +105,10 @@ export const createCommands = (channel: Channel, store: FileStore, tasks: TaskCl
     return question && open ? [{ text: context.copy.backTo }, ...ask(context, open)] : ask(context, undefined)
   }
 
-  const answer = async (value: string, context: Context): Promise<Reply> => {
+  const answer = (value: string, context: Context): Reply => {
     const { question } = state()
     if (!question) return [{ text: context.copy.nothingPending }]
-    const { changeSet } = await run('answer', { factId: question.factId, value })
+    const changeSet = planAnswer(createId(), graph(), state().workspace, question.factId, value)
     move('apply', changeSet)
     const next = refreshQuestions()[0]
     const done = context.copy.answered(changeSet.changes.length)
@@ -145,12 +146,12 @@ export const createCommands = (channel: Channel, store: FileStore, tasks: TaskCl
       return [{ text: summary, view: PACKAGE }, ...ask(context, refreshQuestions()[0])]
     },
     change: async ({ request }, context) => {
-      const { changeSet } = await run('resolve', request)
+      const changeSet = planChange(createId(), graph(), state().workspace, request)
       const { copy } = context
       if (changeSet.changes.length === 0) return [{ text: copy.alreadySo }, ...describeKept(copy, changeSet.kept).map((text) => ({ text }))]
       return showPreview(changeSet, copy.preview(countChanges(graph(), changeSet)), context)
     },
-    answer: ({ value }, context) => answer(value, context),
+    answer: async ({ value }, context) => answer(value, context),
     confirm: async (_command, context) => {
       const { preview, share, question } = state()
       const { copy } = context

@@ -14,7 +14,7 @@ export const UI = {
   offline: 'Reconnecting',
   agents: { conductor: 'Conductor', analyst: 'Analyst', editor: 'Editor' } satisfies Record<AgentName, string>,
   activity: {
-    idle: '', thinking: 'thinking', reading: 'reading', matching: 'matching boxes', planning: 'choosing what to hide',
+    idle: '', thinking: 'thinking', reading: 'reading', planning: 'choosing what to hide',
     writing: 'writing', checking: 'checking the copy',
   } satisfies Record<Activity, string>,
   start: { action: 'Start talking', hint: 'Allow the microphone once. After that, you only need your voice.', silent: 'Continue without a microphone' },

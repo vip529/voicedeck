@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { ChangeRequestSchema, ChangeSetSchema, QuestionSchema } from './change.ts'
+import { ChangeSetSchema, QuestionSchema } from './change.ts'
 import { WorkspaceSchema } from './document.ts'
 import { PrivacyReportSchema, SharePlanSchema } from './share.ts'
 
@@ -10,8 +10,6 @@ const Written = z.object({ workspace: WorkspaceSchema, changeSet: ChangeSetSchem
 /** Every job one agent can leave for another in Box, with its input and its output. */
 export const TASKS = {
   complete: { agent: 'analyst', input: Empty, output: Proposal },
-  resolve: { agent: 'analyst', input: ChangeRequestSchema, output: Proposal },
-  answer: { agent: 'analyst', input: z.object({ factId: z.string(), value: z.string() }), output: Proposal },
   reread: { agent: 'analyst', input: z.object({ path: z.string() }), output: Proposal },
   planShare: {
     agent: 'analyst', input: z.object({ recipient: z.string(), needs: z.string(), formIds: z.array(z.string()) }), output: SharePlanSchema,

@@ -13,7 +13,7 @@ export const ViewSchema = z.discriminatedUnion('mode', [
   z.object({ mode: z.literal('compare'), factId: z.string() }),
 ])
 
-export const ACTIVITIES = ['idle', 'thinking', 'reading', 'matching', 'planning', 'writing', 'checking'] as const
+export const ACTIVITIES = ['idle', 'thinking', 'reading', 'planning', 'writing', 'checking'] as const
 export const ActivitySchema = z.enum(ACTIVITIES)
 
 export const SessionStateSchema = z.object({

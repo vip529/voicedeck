@@ -1,7 +1,7 @@
 import { EXTENSIONS, FILES, FOLDERS } from '../../shared/constants/paths.ts'
 import { MANUAL_ATTRIBUTES } from '../../shared/constants/domain.ts'
 import type { Graph } from '../../shared/contracts/document.ts'
-import { planAnswer, planChange, planCompletion, valueOf } from '../../shared/graph/changes.ts'
+import { planChange, planCompletion, valueOf } from '../../shared/graph/changes.ts'
 import { findingsOf, mergeFindings, openQuestions } from '../../shared/graph/facts.ts'
 import type { Llm } from '../../platform/llm/index.ts'
 import { writeJson } from '../../platform/store/json.ts'
@@ -57,14 +57,6 @@ export const createAnalyst = (store: FileStore, llm: Llm): Handlers<'analyst'> =
     complete: async (_input, report) => {
       const [graph, workspace] = await Promise.all([refresh(report), loadWorkspace(store)])
       return { changeSet: planCompletion(createId(), graph, workspace), questions: openQuestions(graph, workspace) }
-    },
-    resolve: async (request) => {
-      const [graph, workspace] = await loadBoth()
-      return { changeSet: planChange(createId(), graph, workspace, request), questions: [] }
-    },
-    answer: async ({ factId, value }) => {
-      const [graph, workspace] = await loadBoth()
-      return { changeSet: planAnswer(createId(), graph, workspace, factId, value), questions: [] }
     },
     reread: async ({ path }, report) => {
       const [before, workspace] = await loadBoth()

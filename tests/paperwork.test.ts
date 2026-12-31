@@ -5,6 +5,7 @@ import { loadGraph, loadWorkspace } from '../src/platform/store/state.ts'
 import { FAMILY } from '../src/samples/data/family.ts'
 import { UPDATED_ADDRESS_PROOF } from '../src/samples/data/sources.ts'
 import type { ChangeRequest } from '../src/shared/contracts/change.ts'
+import { planAnswer, planChange } from '../src/shared/graph/changes.ts'
 import { createWorld, putSource, quiet } from './support/world.ts'
 
 const NEW_PHONE = '+91 90000 73355'
@@ -45,7 +46,8 @@ describe('one package of paperwork', async () => {
   })
 
   it('fills a missing answer everywhere it is asked', async () => {
-    const { changeSet } = await analyst.answer({ factId: 'household.address.current', value: FAMILY.address.current }, quiet)
+    const { graph, workspace } = await state()
+    const changeSet = planAnswer('answer', graph, workspace, 'household.address.current', FAMILY.address.current)
     assert.equal(changeSet.changes.length, 4)
     await editor.apply(changeSet, quiet)
     const fields = readFields(openPdf(await readForm('outputs/completed/fees.pdf')))
@@ -53,10 +55,10 @@ describe('one package of paperwork', async () => {
   })
 
   it('changes seven boxes, leaves three alone, and can take it all back', async () => {
-    const { changeSet } = await analyst.resolve(phoneChange, quiet)
+    const beforeChange = await state()
+    const changeSet = planChange('phone', beforeChange.graph, beforeChange.workspace, phoneChange)
     assert.equal(changeSet.changes.length, 7)
     assert.deepEqual(changeSet.kept.map((field) => field.reason), ['purpose', 'purpose', 'purpose'])
-    const beforeChange = await state()
     await editor.apply(changeSet, quiet)
     assert.equal((await editor.apply(changeSet, quiet)).workspace.undo.filter((id) => id === changeSet.id).length, 1, 'applying twice is harmless')
     const text = readFields(openPdf(await readForm('outputs/completed/medical.pdf'))).map((field) => field.value)
@@ -73,10 +75,11 @@ describe('one package of paperwork', async () => {
     const request: ChangeRequest = {
       ...phoneChange, target: { entity: 'household', attribute: 'address', variant: null }, value: '1 New Street', exceptPurposes: [],
     }
-    const careful = await analyst.resolve(request, quiet)
-    assert.deepEqual([careful.changeSet.changes.length, careful.changeSet.kept.map((field) => field.reason)], [4, ['variant', 'variant']])
-    const insisted = await analyst.resolve({ ...request, everyVariant: true }, quiet)
-    assert.equal(insisted.changeSet.changes.length, 6)
+    const { graph, workspace } = await state()
+    const careful = planChange('careful', graph, workspace, request)
+    assert.deepEqual([careful.changes.length, careful.kept.map((field) => field.reason)], [4, ['variant', 'variant']])
+    const insisted = planChange('insisted', graph, workspace, { ...request, everyVariant: true })
+    assert.equal(insisted.changes.length, 6)
   })
 
   it('notices a replaced document and spares a finished form', async () => {
