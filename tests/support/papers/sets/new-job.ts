@@ -31,7 +31,7 @@ export const NEW_JOB: PaperSet = {
   },
   documents: {
     'offer-letter': {
-      title: 'Your offer from Larkspur Labs', size: 11,
+      title: 'Offer letter from Larkspur Labs', size: 11,
       lines: [
         '20 November 2026', '', 'Kabir Menon', '14 Rose Lane, Kochi 682020', '', 'Dear Kabir,', '', 'We are happy to offer you the role of Product Designer at Larkspur Labs.',
         'Your first day is 18 January 2027.', '', 'Asha Pillai, Head of People',

@@ -12,6 +12,7 @@ import { createId } from '../../platform/tasks/names.ts'
 import type { Handlers, Report } from '../../platform/tasks/worker.ts'
 import { describeShare, PLAN_SHARE, ShareReadingSchema } from './prompts/plan-share.ts'
 import { readForm } from './read/form.ts'
+import { settleEmergencyContact } from './read/emergency.ts'
 import { matchGaps } from './read/match.ts'
 import { readSource } from './read/source.ts'
 
@@ -41,12 +42,12 @@ export const createAnalyst = (store: FileStore, llm: Llm, about: string): Handle
       report({ kind: 'formRead', id: read.form.id })
       return read
     }))
-    const graph = await matchGaps(llm, about, {
+    const graph = await matchGaps(llm, about, settleEmergencyContact({
       sources: sources.map(({ source }) => source),
       forms: forms.map(({ form }) => form),
       facts: mergeFindings(sources.flatMap(({ findings }) => findings)),
       fields: forms.flatMap(({ fields }) => fields),
-    })
+    }))
     await writeJson(store, FILES.graph, graph)
     return graph
   }

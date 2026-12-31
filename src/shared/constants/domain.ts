@@ -43,6 +43,9 @@ export const MANUAL_ATTRIBUTES: readonly Attribute[] = ['signature', 'signedDate
 /** Two papers can easily use different words for these, so an unanswered one is compared with everything that was found. */
 export const LOOSE_ENTITIES: readonly (typeof ENTITIES)[number][] = ['emergencyContact', 'reference', 'other']
 
+/** The fact that holds who should be called, when a document only gives a name. */
+export const EMERGENCY_NOTE = { entity: 'emergencyContact', attribute: 'other', variant: 'none', detail: 'whom to call' } as const
+
 /** Why a field that looks related was left alone. */
 export const KEPT_REASONS = ['purpose', 'variant', 'form', 'final', 'entity'] as const
 

@@ -4,17 +4,19 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, it } from 'node:test'
 import { describeBoxes } from '../src/agents/analyst/read/layout.ts'
+import { settleEmergencyContact } from '../src/agents/analyst/read/emergency.ts'
 import { matchGaps } from '../src/agents/analyst/read/match.ts'
 import { refusalFor } from '../src/platform/pdf/check.ts'
 import { openPdf, readFields, readForm, readLines, readPageSizes } from '../src/platform/pdf/read.ts'
 import { fillPdf } from '../src/platform/pdf/write.ts'
 import { planChange } from '../src/shared/graph/changes.ts'
 import { onlyPresent } from '../src/shared/graph/facts.ts'
+import { EMERGENCY_NOTE } from '../src/shared/constants/domain.ts'
 import { MEDIA_TYPES } from '../src/shared/constants/media.ts'
 import { createDiskStore } from '../src/platform/store/disk.ts'
 import { listPapers, setAside, takeBack } from '../src/platform/store/papers.ts'
 import { EMPTY_WORKSPACE } from '../src/platform/store/state.ts'
-import type { Field, Graph } from '../src/shared/contracts/document.ts'
+import type { Fact, Field, Graph } from '../src/shared/contracts/document.ts'
 import { factId } from '../src/shared/utils/facts.ts'
 import { toFileName } from '../src/shared/utils/files.ts'
 import { PAPER_SETS, renderPapers } from './support/papers/index.ts'
@@ -72,6 +74,19 @@ describe('papers that VoiceDeck has never seen', () => {
       exceptPurposes: [], exceptEntities: [], exceptForms: [], onlyForms: [], everyVariant: false,
     })
     assert.deepEqual(change.changes.map(({ fieldId }) => fieldId), ['a', 'b'])
+  })
+
+  it('finds the number of someone who is only named as the person to call', () => {
+    const fact = (key: Pick<Field, 'entity' | 'attribute' | 'detail'>, value: string): Fact => {
+      const full = { ...key, variant: 'none' as const }
+      return { ...full, id: factId(full), candidates: [{ value, evidence: [] }] }
+    }
+    const asked: Field = { ...field('a', 'emergencyContact', ''), attribute: 'phone', factId: 'emergencyContact.phone.none' }
+    const note = fact(EMERGENCY_NOTE, 'Anita')
+    const spouse = [fact({ entity: 'spouse', attribute: 'fullName', detail: '' }, 'Anita Rao'), fact({ entity: 'spouse', attribute: 'phone', detail: '' }, '90000 70519')]
+    const settled = (facts: Fact[]): string | undefined => settleEmergencyContact({ sources: [], forms: [], facts, fields: [asked] }).fields[0]?.factId
+    assert.equal(settled([note, ...spouse]), 'spouse.phone.none')
+    assert.equal(settled([note, ...spouse, fact({ entity: 'mother', attribute: 'fullName', detail: '' }, 'Anita Menon')]), asked.factId, 'two people share the name')
   })
 
   it('takes a paper off the desk, and puts it back', async () => {
