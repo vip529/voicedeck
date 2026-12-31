@@ -15,6 +15,7 @@ import { COPY, type Copy } from '../copy/index.ts'
 import type { Command } from '../prompts/command.ts'
 import { describeProgress, ExplanationSchema, explainSystem } from '../prompts/explain.ts'
 import type { Channel, Draft } from './channel.ts'
+import type { Voice } from './voice.ts'
 import {
   countChanges, countFilled, describeKept, describeQuestion, describeSharePlan, fieldsByHand, findField, formTitle,
 } from './phrases.ts'
@@ -32,7 +33,7 @@ type Context = { language: Language; copy: Copy }
 type Reply = readonly Draft[]
 export type CommandHandlers = { [A in Command['action']]: (command: Extract<Command, { action: A }>, context: Context) => Promise<Reply> }
 
-export const createCommands = (channel: Channel, store: FileStore, tasks: TaskClient, llm: Llm, onUnsaved: () => void) => {
+export const createCommands = (channel: Channel, store: FileStore, tasks: TaskClient, llm: Llm, voice: Voice, onUnsaved: () => void) => {
   const { state, graph, update } = channel
   const history = new Map<string, ChangeSet>()
   let saving = Promise.resolve()
@@ -117,7 +118,9 @@ export const createCommands = (channel: Channel, store: FileStore, tasks: TaskCl
       : [...ask(context, undefined), { text: done, view: PACKAGE }, { text: context.copy.allAnswered(fieldsByHand(graph()).length) }]
   }
 
-  const showPreview = (changeSet: ChangeSet, opening: string, { copy }: Context): Reply => {
+  const showPreview = (changeSet: ChangeSet, opening: string, { copy, language }: Context): Reply => {
+    const count = changeSet.changes.length
+    voice.prepare(language, [copy.changed(count), copy.undone(count), copy.redone(count)])
     update({ preview: changeSet, share: null, report: null, view: PACKAGE })
     return [{ text: opening, view: PACKAGE }, ...describeKept(copy, changeSet.kept).map((text) => ({ text })), { text: copy.shallI }]
   }

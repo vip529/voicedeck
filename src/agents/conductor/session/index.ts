@@ -1,5 +1,6 @@
 import { FILES } from '../../../shared/constants/paths.ts'
-import { type Language, PreferencesSchema, type SpokenLine, type View } from '../../../shared/contracts/session.ts'
+import { LANGUAGES } from '../../../shared/constants/domain.ts'
+import { type Language, PreferencesSchema, type View } from '../../../shared/contracts/session.ts'
 import { openQuestions } from '../../../shared/graph/facts.ts'
 import { createVigil } from '../../../platform/awake.ts'
 import type { Config } from '../../../platform/config.ts'
@@ -15,6 +16,7 @@ import { createChannel, type Draft } from './channel.ts'
 import { createCommands } from './commands.ts'
 import { loadLibrary } from './library.ts'
 import { findReflex } from './reflexes.ts'
+import { createVoice } from './voice.ts'
 
 const DEFAULTS = { language: 'en', rate: 1 } as const
 
@@ -27,14 +29,15 @@ export const createSession = async ({ store, tasks, llm, speech, config }: Parts
   ])
   let preferences = remembered ?? DEFAULTS
   const channel = createChannel({ graph, workspace, rate: preferences.rate, questionsLeft: openQuestions(graph, workspace).length })
-  const { obey, reread, setActivity } = createCommands(channel, store, tasks, llm, () => {
+  const voice = createVoice(speech)
+  const { obey, reread, setActivity } = createCommands(channel, store, tasks, llm, voice, () => {
     say(preferences.language, [{ text: COPY[preferences.language].notSaved }])
   })
-  const audio = new Map<string, Promise<Uint8Array>>()
   const vigil = createVigil(config.AWAKE_MINUTES)
   let queue = Promise.resolve()
 
   channel.setLibrary(await loadLibrary(store))
+  LANGUAGES.forEach((language) => voice.prepare(language, [COPY[language].reading, COPY[language].shallI, COPY[language].cancelled]))
 
   const remember = (language: Language): void => {
     const next = { language, rate: channel.state().rate }
@@ -43,17 +46,9 @@ export const createSession = async ({ store, tasks, llm, speech, config }: Parts
     writeJson(store, FILES.preferences, next).catch((error: unknown) => console.warn('Preferences were not saved:', error))
   }
 
-  const speakLine = (line: SpokenLine): Promise<Uint8Array> => {
-    const ready = audio.get(line.id) ?? speech.speak(line.text, line.language)
-    audio.set(line.id, ready)
-    return ready
-  }
-
   /** Every line is turned into sound at once, so that the second one is ready when the first one ends. */
   const say = (language: Language, drafts: readonly Draft[]): void => {
-    if (drafts.length === 0) return
-    audio.clear()
-    for (const line of channel.say(language, drafts)) speakLine(line).catch(() => audio.delete(line.id))
+    if (drafts.length > 0) voice.prepare(language, channel.say(language, drafts).map(({ text }) => text))
   }
 
   const interpret = async (sentence: string): Promise<Interpretation> => {
@@ -125,7 +120,7 @@ export const createSession = async ({ store, tasks, llm, speech, config }: Parts
 
   const speechFor = async (lineId: string): Promise<Uint8Array | null> => {
     const line = channel.line(lineId)
-    return line ? speakLine(line) : null
+    return line ? voice.speak(line.text, line.language) : null
   }
 
   return { tell, hear, watch, look, speechFor, listen: channel.listen, library: channel.library }

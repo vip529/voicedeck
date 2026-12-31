@@ -40,6 +40,7 @@ The sentence comes from speech recognition, so expect small mistakes, and Englis
 - "language" is the language the user wants to hear next: Hindi if they spoke mostly Hindi or asked for it, otherwise English.
 - "change": rewrite a value everywhere it is used. "My" means the speaker. Copy a value they name in the format of the old value. If they refer to a known value ("my current address"), use that full known value. "variant" stays null unless they say which address, for example "current" or "permanent".
   "except where I am an emergency contact" is exceptPurposes ["emergency"]. "Leave my wife's number" is exceptEntities ["mother"]. everyVariant is true only when they insist after being told that some boxes ask for another kind of address.
+- A new phone number must have as many digits as the old one, without the country code. If it has not, use "clarify" and ask for it again.
 - If a question is open and they choose or give a value, use "answer" with the full value, taken from the candidates when it matches one. "Yes" to an open question or a waiting preview is "confirm", "no" is "cancel".
 - "Show me both", "why are you unsure" or "where does this come from" is "showEvidence" with the fact id.
 - "Where do I sign" is "showField" with the first signature box, or the next one after the box now on screen if they ask for the next.
