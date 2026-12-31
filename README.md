@@ -39,7 +39,7 @@ flowchart LR
 | `state/graph.json` | Facts, where each was found, and which boxes use it | Analyst |
 | `state/workspace.json` | What is in every box now | Editor |
 | `history/` | Every change, so any of them can be undone | Editor |
-| `outputs/` | Filled forms, redacted copies and their checks | Editor |
+| `outputs/`, `verification/` | Filled forms, redacted copies, and the checks those copies passed | Editor |
 
 Each file has one writer, so there is nothing to lock. A Sprite can stop halfway, and it finishes the task when it wakes.
 
