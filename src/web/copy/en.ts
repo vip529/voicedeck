@@ -27,7 +27,7 @@ export const UI = {
   add: (where: string) => `Add PDFs to ${where}`,
   addShort: 'Add PDFs',
   adding: 'Adding',
-  remove: (name: string) => `Remove ${name}`,
+  remove: (name: string) => `Take ${name} off the desk. It stays in Box.`,
   refusals: {
     notPdf: 'this is not a PDF.',
     locked: 'this PDF has a password. Save a copy without one.',

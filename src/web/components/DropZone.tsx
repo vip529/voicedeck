@@ -51,7 +51,7 @@ export const DropZone = ({ client, kind, files, onChange }: Props) => {
             <PaperThumb url={client.fileUrl(kind, file)} width={width} className="rounded-[3px]" />
             <p title={file.name} className="mt-3 line-clamp-2 text-note leading-snug break-words">{file.id}</p>
             <button
-              type="button" aria-label={UI.remove(file.id)} onClick={() => void remove(file)}
+              type="button" aria-label={UI.remove(file.id)} title={UI.remove(file.id)} onClick={() => void remove(file)}
               className="absolute -top-2.5 -right-2.5 grid size-7 place-items-center rounded-full bg-sheet text-neutral-500 opacity-0 shadow-sheet transition-opacity group-hover:opacity-100 hover:text-neutral-900 focus-visible:opacity-100 pointer-coarse:opacity-100"
             >
               <X aria-hidden="true" className="size-3.5" />

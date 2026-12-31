@@ -1,10 +1,11 @@
-import { EXTENSIONS, FILES, FOLDERS } from '../../shared/constants/paths.ts'
+import { FILES } from '../../shared/constants/paths.ts'
 import { MANUAL_ATTRIBUTES } from '../../shared/constants/domain.ts'
 import type { Graph } from '../../shared/contracts/document.ts'
 import { planChange, planCompletion, valueOf } from '../../shared/graph/changes.ts'
 import { findingsOf, mergeFindings, openQuestions } from '../../shared/graph/facts.ts'
 import type { Llm } from '../../platform/llm/index.ts'
 import { writeJson } from '../../platform/store/json.ts'
+import { listPapers } from '../../platform/store/papers.ts'
 import { loadGraph, loadWorkspace } from '../../platform/store/state.ts'
 import type { FileStore, StoredFile } from '../../platform/store/types.ts'
 import { createId } from '../../platform/tasks/names.ts'
@@ -20,12 +21,10 @@ export const createAnalyst = (store: FileStore, llm: Llm, about: string): Handle
     if (!bytes) throw new Error(`${file.path} is missing.`)
     return bytes
   }
-  const listPdfs = async (folder: string): Promise<StoredFile[]> =>
-    (await store.list(folder)).filter((file) => file.name.endsWith(EXTENSIONS.pdf))
 
   /** Reads only what is new. Everything already understood is kept in Box and reused. */
   const refresh = async (report: Report): Promise<Graph> => {
-    const [known, sourceFiles, formFiles] = await Promise.all([loadGraph(store), listPdfs(FOLDERS.documents), listPdfs(FOLDERS.forms)])
+    const [known, sourceFiles, formFiles] = await Promise.all([loadGraph(store), listPapers(store, 'documents'), listPapers(store, 'forms')])
     const sources = await Promise.all(sourceFiles.map(async (file) => {
       const old = known.sources.find((source) => source.path === file.path && source.sha === file.sha)
       const read = old

@@ -9,7 +9,6 @@ const createScopedStore = (store: FileStore, folder: string): FileStore => {
     list: async (path) => (await store.list(inside(path))).map(outside),
     read: (path) => store.read(inside(path)),
     write: async (path, bytes, type) => outside(await store.write(inside(path), bytes, type)),
-    remove: (path) => store.remove(inside(path)),
   }
 }
 

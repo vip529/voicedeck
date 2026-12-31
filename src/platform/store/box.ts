@@ -126,13 +126,6 @@ export const createBoxStore = async (base: string, rootName: string): Promise<Fi
   return {
     list,
     read,
-    remove: async (path) => {
-      const id = await fileId(path)
-      if (!id) return
-      await request(`${base}${API}/files/${id}`, { method: 'DELETE' }).catch((error: unknown) => { if (!isGone(error)) throw error })
-      fileIds.delete(path)
-      contents.delete(path)
-    },
     write: async (path, bytes, type) => {
       const known = fileIds.get(path)
       let item: Item

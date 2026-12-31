@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict'
+import { mkdtemp } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { describe, it } from 'node:test'
 import { describeBoxes } from '../src/agents/analyst/read/layout.ts'
 import { matchGaps } from '../src/agents/analyst/read/match.ts'
@@ -7,6 +10,9 @@ import { openPdf, readFields, readForm, readLines, readPageSizes } from '../src/
 import { fillPdf } from '../src/platform/pdf/write.ts'
 import { planChange } from '../src/shared/graph/changes.ts'
 import { onlyPresent } from '../src/shared/graph/facts.ts'
+import { MEDIA_TYPES } from '../src/shared/constants/media.ts'
+import { createDiskStore } from '../src/platform/store/disk.ts'
+import { listPapers, setAside, takeBack } from '../src/platform/store/papers.ts'
 import { EMPTY_WORKSPACE } from '../src/platform/store/state.ts'
 import type { Field, Graph } from '../src/shared/contracts/document.ts'
 import { factId } from '../src/shared/utils/facts.ts'
@@ -58,6 +64,15 @@ describe('papers that VoiceDeck has never seen', () => {
       exceptPurposes: [], exceptEntities: [], exceptForms: [], onlyForms: [], everyVariant: false,
     })
     assert.deepEqual(change.changes.map(({ fieldId }) => fieldId), ['a', 'b'])
+  })
+
+  it('takes a paper off the desk, and puts it back', async () => {
+    const store = createDiskStore(await mkdtemp(join(tmpdir(), 'voicedeck-aside-')))
+    const file = await store.write('forms/a.pdf', rental, MEDIA_TYPES.pdf)
+    await setAside(store, file)
+    assert.equal((await listPapers(store, 'forms')).length, 0)
+    await takeBack(store, file)
+    assert.equal((await listPapers(store, 'forms')).length, 1)
   })
 
   it('forgets a form that was taken away', () => {

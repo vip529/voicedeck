@@ -15,6 +15,7 @@ export const FOLDERS = {
 export const FILES = {
   graph: `${FOLDERS.state}/graph.json`,
   workspace: `${FOLDERS.state}/workspace.json`,
+  aside: `${FOLDERS.state}/aside.json`,
   preferences: `${FOLDERS.memory}/preferences.json`,
 } as const
 

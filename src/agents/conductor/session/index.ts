@@ -11,6 +11,7 @@ import type { Llm } from '../../../platform/llm/index.ts'
 import type { Speech } from '../../../platform/speech/deepgram.ts'
 import { refusalFor } from '../../../platform/pdf/check.ts'
 import { readJson, writeJson } from '../../../platform/store/json.ts'
+import { setAside, takeBack } from '../../../platform/store/papers.ts'
 import { EMPTY_GRAPH, EMPTY_WORKSPACE, loadGraph, loadWorkspace } from '../../../platform/store/state.ts'
 import type { FileStore } from '../../../platform/store/types.ts'
 import type { TaskClient } from '../../../platform/tasks/client.ts'
@@ -132,7 +133,7 @@ export const createSession = async ({ id, store, tasks, llm, speech, config }: P
     const files = channel.library()[kind]
     const refusal = files.length >= LIMITS.files[kind] && !files.some((file) => file.name === name) ? 'tooMany' : refusalFor(kind, bytes)
     if (refusal) return refusal
-    await store.write(`${FOLDER_OF[kind]}/${name}`, bytes, MEDIA_TYPES.pdf)
+    await takeBack(store, await store.write(`${FOLDER_OF[kind]}/${name}`, bytes, MEDIA_TYPES.pdf))
     await refreshLibrary()
     return null
   }
@@ -140,7 +141,7 @@ export const createSession = async ({ id, store, tasks, llm, speech, config }: P
   const remove = async (kind: FileKind, fileId: string): Promise<void> => {
     const file = channel.library()[kind].find((item) => item.id === fileId)
     if (!settings.editable || !file) return
-    await store.remove(file.path)
+    await setAside(store, file)
     await refreshLibrary()
   }
 

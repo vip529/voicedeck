@@ -32,6 +32,8 @@ Replace a document in Box and VoiceDeck notices, then offers the change as a pre
 
 Tick boxes, lists, signatures and signing dates are always left to you. It can talk in Hindi, but it fills boxes in the Latin alphabet, because most PDF forms have no other letters.
 
+A paper you take off the start screen is no longer used, but the file stays in Box, because the connector cannot delete.
+
 ## Three agents, one Box folder
 
 The agents never send each other data. They leave files in a shared Box folder, and ring a doorbell that only says "look now".

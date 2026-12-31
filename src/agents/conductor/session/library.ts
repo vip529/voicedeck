@@ -1,14 +1,13 @@
-import { EXTENSIONS, FOLDERS } from '../../../shared/constants/paths.ts'
+import { FILE_KINDS, type FileKind } from '../../../shared/constants/uploads.ts'
 import { idFromName } from '../../../shared/utils/files.ts'
 import type { Library, LibraryFile } from '../../../shared/contracts/session.ts'
+import { listPapers } from '../../../platform/store/papers.ts'
 import type { FileStore } from '../../../platform/store/types.ts'
 
 export const loadLibrary = async (store: FileStore): Promise<Library> => {
-  const list = async (folder: string): Promise<LibraryFile[]> =>
-    (await store.list(folder))
-      .filter(({ name }) => name.endsWith(EXTENSIONS.pdf))
+  const list = async (kind: FileKind): Promise<LibraryFile[]> =>
+    (await listPapers(store, kind))
       .map(({ name, path, sha }) => ({ id: idFromName(name), name, path, sha }))
       .sort((a, b) => a.id.localeCompare(b.id))
-  const [forms, documents] = await Promise.all([list(FOLDERS.forms), list(FOLDERS.documents)])
-  return { forms, documents }
+  return Object.fromEntries(await Promise.all(FILE_KINDS.map(async (kind) => [kind, await list(kind)] as const))) as Library
 }
