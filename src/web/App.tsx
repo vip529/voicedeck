@@ -19,6 +19,7 @@ import { sendText } from './lib/api.ts'
 import { boxesOf } from './lib/boxes.ts'
 import { useAudio } from './state/use-audio.ts'
 import { useMicrophone } from './state/use-microphone.ts'
+import { useScroll } from './state/use-scroll.ts'
 import { useScreen } from './state/use-screen.ts'
 import { useSession } from './state/use-session.ts'
 import { useSpeaker } from './state/use-speaker.ts'
@@ -44,7 +45,7 @@ const tell = (sentence: string): void => void sendText(sentence).catch(reportPro
 export const App = () => {
   const { connected, library, graph, state, lines } = useSession()
   const screen = useScreen()
-  const [view, show] = useView(state?.view)
+  const [view, show] = useView(state?.view, Boolean(state?.preview ?? state?.share ?? state?.question))
   const { audio, analyser: microphone, unlock } = useAudio()
   const [muted, setMuted] = useState(false)
 
@@ -55,16 +56,18 @@ export const App = () => {
   const boxes = useMemo(() => (graph && state ? boxesOf(graph, state) : []), [graph, state])
   const focused = view.mode === 'focus' ? boxes.find(({ field }) => field.id === view.fieldId) : undefined
   const compared = view.mode === 'compare' ? graph?.facts.find(({ id }) => id === view.factId) : undefined
-  const poses = useMemo(
+  const resting = useMemo(
     () => (library ? layOut({ view, screen, library, target: focused?.field.rect ?? null, candidates: compared?.candidates ?? [] }) : new Map<string, Pose>()),
     [compared, focused, library, screen, view],
   )
+  const { poses, scrolled } = useScroll(view, resting)
+  const showAll = useCallback((): void => show({ mode: 'package' }), [show])
 
   useEffect(() => {
-    const onKey = ({ key }: KeyboardEvent): void => { if (key === 'Escape') show({ mode: 'package' }) }
+    const onKey = ({ key }: KeyboardEvent): void => { if (key === 'Escape') showAll() }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [show])
+  }, [showAll])
 
   if (!library || !graph || !state) return null
 
@@ -83,8 +86,8 @@ export const App = () => {
   const asking = state.preview !== null || state.share !== null || Boolean(state.question?.suggestion)
 
   return (
-    <main className="relative h-full overflow-hidden">
-      <Stage library={library} graph={graph} boxes={boxes} view={view} poses={shownPoses} onView={show} />
+    <main className="relative h-full overflow-hidden" onClick={({ target, currentTarget }) => { if (target === currentTarget) showAll() }}>
+      <Stage library={library} graph={graph} boxes={boxes} view={view} poses={shownPoses} scrolled={scrolled} onView={show} />
       <AnimatePresence>
         {view.mode === 'package' && <PackageLabels key="labels" library={library} graph={graph} state={state} boxes={boxes} poses={poses} />}
         {focused && focusPose && !isCompact(screen) && (
@@ -96,7 +99,7 @@ export const App = () => {
         <Ripple boxes={boxes} poses={poses} screen={screen} from={{ x: screen.width / 2, y: floor + THREAD_START }} pathOf={(id) => library.forms.find((form) => form.id === id)?.path} />
       )}
       {view.mode === 'package' && <Floor state={state} boxes={boxes} library={library} top={floor} />}
-      <TopBar state={state} boxes={boxes} connected={connected} />
+      <TopBar state={state} boxes={boxes} connected={connected} onBack={view.mode === 'package' ? null : showAll} />
       <footer className="absolute inset-x-0 bottom-0 z-20 flex flex-col items-center justify-end gap-4 bg-desk px-5 pb-6" style={{ height: FRAME.bottom }}>
         <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-full h-10 bg-linear-to-t from-desk to-transparent" />
         <motion.div key={caption.text} className="flex flex-1 items-center" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={FADE}>
@@ -107,7 +110,7 @@ export const App = () => {
               <Dock
                 status={status} analyser={speaker.speaking ? speaker.analyser : microphone} asking={asking} slow={state.rate < NORMAL_RATE}
                 canUndo={state.workspace.undo.length > 0} onTell={tell} onMute={() => setMuted((now) => !now)} onPause={speaker.togglePause}
-                onOverview={() => show({ mode: 'package' })}
+                onOverview={showAll}
               />
             )
           : <StartGate onStart={unlock} />}

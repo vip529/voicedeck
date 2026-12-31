@@ -9,5 +9,8 @@ export const FOCUS = { maxWidth: 760, share: 0.5, note: 270, noteGap: 40, strip:
 
 export const COMPARE = { heading: 132, gap: 36, maxWidth: 720, evidenceAt: 0.36 } as const
 
+/** How far one key press, or one line of a mouse wheel, moves an open page. */
+export const SCROLL = { line: 80, page: 420, wheelLine: 32 } as const
+
 /** Below this width the notes and thumbnails give way to the paper itself. */
 export const COMPACT_WIDTH = 900

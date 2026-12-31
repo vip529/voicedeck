@@ -1,3 +1,4 @@
+import { ArrowLeft } from 'lucide-react'
 import type { SessionState } from '../../shared/contracts/session.ts'
 import type { AgentName } from '../../platform/config.ts'
 import { UI } from '../copy/en.ts'
@@ -5,7 +6,7 @@ import { type Box, countBoxes } from '../lib/boxes.ts'
 import { FRAME } from '../layout/constants.ts'
 import { CountUp } from './CountUp.tsx'
 
-type Props = { state: SessionState; boxes: readonly Box[]; connected: boolean }
+type Props = { state: SessionState; boxes: readonly Box[]; connected: boolean; onBack: (() => void) | null }
 
 const NAMES = Object.keys(UI.agents) as AgentName[]
 
@@ -17,9 +18,16 @@ const Progress = ({ boxes, questions }: { boxes: readonly Box[]; questions: numb
   </p>
 )
 
-export const TopBar = ({ state, boxes, connected }: Props) => (
+export const TopBar = ({ state, boxes, connected, onBack }: Props) => (
   <header className="absolute inset-x-0 top-0 z-20 grid grid-cols-[1fr_auto] lg:grid-cols-[1fr_auto_1fr] items-center bg-desk px-5 md:px-14" style={{ height: FRAME.top }}>
-    <h1 className="text-lead font-semibold tracking-[-0.01em]">{UI.name}</h1>
+    <div className="flex items-center gap-5">
+      <h1 className={`text-lead font-semibold tracking-[-0.01em] ${onBack ? 'max-sm:sr-only' : ''}`}>{UI.name}</h1>
+      {onBack && (
+        <button type="button" onClick={onBack} className="flex h-9 items-center gap-2 rounded-full bg-sheet pr-4 pl-3 text-body font-medium whitespace-nowrap text-neutral-900 shadow-sheet transition-shadow hover:shadow-lift">
+          <ArrowLeft aria-hidden="true" className="size-4 text-active" />{UI.allForms}
+        </button>
+      )}
+    </div>
     <div aria-live="polite">{state.workspace.revision > 0 && <Progress boxes={boxes} questions={state.questionsLeft} />}</div>
     <ul className="hidden justify-end gap-5 text-note lg:flex">
       {NAMES.map((name) => {

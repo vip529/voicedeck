@@ -11,6 +11,7 @@ const plural = (count: number, one: string, many = `${one}s`): string => `${coun
 export const UI = {
   name: 'VoiceDeck',
   saved: 'Saved in Box',
+  allForms: 'All forms',
   offline: 'Reconnecting',
   agents: { conductor: 'Conductor', analyst: 'Analyst', editor: 'Editor' } satisfies Record<AgentName, string>,
   activity: {

@@ -3,8 +3,11 @@ import type { Library, View } from '../../shared/contracts/session.ts'
 import type { Point, Size } from '../lib/types.ts'
 import { COMPACT_WIDTH, COMPARE, FOCUS, FRAME, PACKAGE, PAPER } from './constants.ts'
 
+/** The highest and lowest place for the top edge of a page that is taller than the screen. */
+type Travel = { low: number; high: number }
+
 /** Where one sheet of paper is. The layout is a pure function of the view, and motion does the rest. */
-export type Pose = Point & { scale: number; opacity: number; layer: number }
+export type Pose = Point & { scale: number; opacity: number; layer: number; travel?: Travel }
 
 export type Scene = {
   view: View
@@ -18,6 +21,10 @@ const RATIO = PAPER.height / PAPER.width
 const HIDDEN = { opacity: 0, layer: 0 } as const
 
 const clamp = (value: number, low: number, high: number): number => Math.min(Math.max(value, low), Math.max(low, high))
+const travelOf = (top: number, stage: number, height: number, edge: number): Travel => {
+  const high = top + edge
+  return { low: Math.min(top + stage - height - edge, high), high }
+}
 export const isCompact = (screen: Size): boolean => screen.width < COMPACT_WIDTH
 const sideOf = (screen: Size): number => (isCompact(screen) ? FRAME.compactSide : FRAME.side)
 
@@ -68,11 +75,12 @@ const layFocus = ({ view, screen, library, target }: Scene, poses: Map<string, P
   const height = width * RATIO
   const stage = screen.height - FRAME.top - FRAME.bottom
   const centre = target ? (target.y + target.height / 2) * scale : 0
-  const y = FRAME.top + clamp(stage * FOCUS.fieldAt - centre, stage - height - FOCUS.edge, FOCUS.edge)
+  const travel = travelOf(FRAME.top, stage, height, FOCUS.edge)
+  const y = clamp(FRAME.top + stage * FOCUS.fieldAt - centre, travel.low, travel.high)
   const x = compact ? FRAME.compactSide : (screen.width - width) / 2
   const stripHeight = library.forms.length * (FOCUS.strip * RATIO + FOCUS.stripGap) - FOCUS.stripGap
   library.forms.forEach(({ id, path }, index) => {
-    if (id === view.formId) poses.set(path, { x, y, scale, opacity: 1, layer: 2 })
+    if (id === view.formId) poses.set(path, { x, y, scale, opacity: 1, layer: 2, travel })
     else {
       poses.set(path, {
         x: FRAME.side, y: FRAME.top + (stage - stripHeight) / 2 + index * (FOCUS.strip * RATIO + FOCUS.stripGap),
@@ -115,8 +123,9 @@ const layCompare = ({ screen, library, candidates }: Scene, poses: Map<string, P
       })
       return
     }
-    const y = top + clamp(stage * COMPARE.evidenceAt - rect.y * scale, stage - width * RATIO, 0)
-    poses.set(path, { x: x(column), y, scale, opacity: 1, layer: 1 })
+    const travel = travelOf(top, stage, width * RATIO, 0)
+    const y = clamp(top + stage * COMPARE.evidenceAt - rect.y * scale, travel.low, travel.high)
+    poses.set(path, { x: x(column), y, scale, opacity: 1, layer: 1, travel })
   })
 }
 
@@ -129,6 +138,15 @@ export const layOut = (scene: Scene): Map<string, Pose> => {
   LAYOUTS[scene.view.mode](scene, poses)
   return poses
 }
+
+/** How far the open pages can still be moved, up and down. */
+export const scrollRange = (poses: ReadonlyMap<string, Pose>): { up: number; down: number } => {
+  const open = [...poses.values()].flatMap(({ y, travel }) => (travel ? [{ up: y - travel.high, down: y - travel.low }] : []))
+  return { up: Math.min(0, ...open.map(({ up }) => up)), down: Math.max(0, ...open.map(({ down }) => down)) }
+}
+
+export const scrollPoses = (poses: ReadonlyMap<string, Pose>, offset: number): Map<string, Pose> =>
+  new Map([...poses].map(([path, pose]) => [path, pose.travel ? { ...pose, y: clamp(pose.y - offset, pose.travel.low, pose.travel.high) } : pose]))
 
 export const pointOn = (pose: Pose, rect: Rect): Point => ({
   x: pose.x + (rect.x + rect.width / 2) * pose.scale,
