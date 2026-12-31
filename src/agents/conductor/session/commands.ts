@@ -1,8 +1,8 @@
 import type { ChangeSet, Question } from '../../../shared/contracts/change.ts'
-import type { Language, SessionState, View } from '../../../shared/contracts/session.ts'
+import type { Activity, Language, SessionState, View } from '../../../shared/contracts/session.ts'
 import type { TaskInput, TaskKind, TaskOutput } from '../../../shared/contracts/task.ts'
 import { TASKS } from '../../../shared/contracts/task.ts'
-import type { Activity } from '../../../shared/contracts/session.ts'
+import { applyChanges, invert } from '../../../shared/graph/changes.ts'
 import { openQuestions } from '../../../shared/graph/facts.ts'
 import type { Llm } from '../../../platform/llm/index.ts'
 import { loadGraph } from '../../../platform/store/state.ts'
@@ -31,6 +31,7 @@ export type CommandHandlers = { [A in Command['action']]: (command: Extract<Comm
 
 export const createCommands = (channel: Channel, store: FileStore, tasks: TaskClient, llm: Llm) => {
   const { state, graph, update } = channel
+  const history = new Map<string, ChangeSet>()
 
   const setActivity = (patch: Partial<SessionState['activity']>): void => update({ activity: { ...state().activity, ...patch } })
 
@@ -59,10 +60,25 @@ export const createCommands = (channel: Channel, store: FileStore, tasks: TaskCl
     return questions
   }
 
+  /** Shows the outcome at once, because it is already decided. If the Editor fails, the old values come back. */
+  const write = async (expected: ChangeSet | undefined, job: () => Promise<TaskOutput<'apply'>>): Promise<ChangeSet | null> => {
+    const before = state().workspace
+    if (expected) update({ workspace: applyChanges(before, expected) })
+    try {
+      const { workspace, changeSet } = await job()
+      update({ workspace })
+      refreshQuestions()
+      return changeSet
+    } catch (error) {
+      update({ workspace: before })
+      throw error
+    }
+  }
+
   const apply = async (changeSet: ChangeSet): Promise<void> => {
-    const { workspace } = await run('apply', changeSet)
-    update({ workspace, preview: null })
-    refreshQuestions()
+    history.set(changeSet.id, changeSet)
+    update({ preview: null })
+    await write(changeSet, () => run('apply', changeSet))
   }
 
   const ask = ({ language }: Context, question: Question | undefined): Reply => {
@@ -95,9 +111,8 @@ export const createCommands = (channel: Channel, store: FileStore, tasks: TaskCl
 
   const step = async (kind: 'undo' | 'redo', { copy }: Context): Promise<Reply> => {
     update({ preview: null, view: PACKAGE })
-    const { workspace, changeSet } = await run(kind, {})
-    update({ workspace })
-    refreshQuestions()
+    const last = history.get(state().workspace[kind].at(-1) ?? '')
+    const changeSet = await write(last && kind === 'undo' ? invert(last) : last, () => run(kind, {}))
     if (!changeSet) return [{ text: kind === 'undo' ? copy.nothingToUndo : copy.nothingToRedo }]
     const count = changeSet.changes.length
     return [{ text: kind === 'undo' ? copy.undone(count) : copy.redone(count), view: PACKAGE }]
