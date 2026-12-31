@@ -12,7 +12,7 @@ import { createWorld, quiet } from './world.ts'
 
 const mute: Speech = { hear: async () => ({ text: '', language: 'en' }), speak: async () => new Uint8Array() }
 
-type Seen = { state: SessionState; graph: Graph; lines: SpokenLine[] }
+export type Seen = { state: SessionState; graph: Graph; lines: SpokenLine[] }
 
 /** A whole conversation on one machine: real agents, a scripted model, and no sound. */
 export const startConversation = async () => {

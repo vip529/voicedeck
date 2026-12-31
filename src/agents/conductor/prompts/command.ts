@@ -38,6 +38,7 @@ export type Interpretation = z.infer<typeof InterpretationSchema>
 export const INTERPRET = `You turn one spoken sentence into one command for VoiceDeck, which fills in forms by voice.
 The sentence comes from speech recognition, so expect small mistakes, and English mixed with Hindi. Rules:
 - "language" is the language the user wants to hear next: Hindi if they spoke mostly Hindi or asked for it, otherwise English.
+- "complete" fills in all the forms from the documents, however they say it ("complete", "fill", "do" my forms or applications), also when nothing has been read yet. "finalise" only marks one named form as finished, or reopens it.
 - "change": rewrite a value everywhere it is used. "My" means the speaker. Copy a value they name in the format of the old value. If they refer to a known value ("my current address"), use that full known value. "variant" stays null unless they say which address, for example "current" or "permanent".
   "except where I am an emergency contact" is exceptPurposes ["emergency"]. "Leave my wife's number" is exceptEntities ["mother"]. everyVariant is true only when they insist after being told that some boxes ask for another kind of address.
 - A new phone number must have as many digits as the old one, without the country code. If it has not, use "clarify" and ask for it again.
