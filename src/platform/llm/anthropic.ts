@@ -1,11 +1,13 @@
 import { z } from 'zod'
 import type { Config } from '../config.ts'
 import { findConnector } from '../gateway.ts'
-import { request } from '../http.ts'
+import { HttpError, request } from '../http.ts'
+import { OutOfUsage } from './out-of-usage.ts'
 import { type Completion, tiersOf } from './types.ts'
 
 const MESSAGES_PATH = '/v1/messages'
 const API_VERSION = '2023-06-01'
+const TOO_MANY_REQUESTS = 429
 const MAX_TOKENS = 8_000
 const TOOL_NAME = 'answer'
 
@@ -25,6 +27,8 @@ export const createAnthropic = async (config: Config): Promise<Completion> => {
         tools: [{ name: TOOL_NAME, description: 'Give the answer.', input_schema: jsonSchema }],
         tool_choice: { type: 'tool', name: TOOL_NAME },
       }),
+    }).catch((error: unknown) => {
+      throw error instanceof HttpError && error.status === TOO_MANY_REQUESTS ? new OutOfUsage(null) : error
     })
     const { content } = ResponseSchema.parse(await response.json())
     return content.find((block) => block.type === 'tool_use')?.input

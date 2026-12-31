@@ -5,6 +5,7 @@ import {
 } from '../../shared/contracts/task.ts'
 import { createVigil } from '../awake.ts'
 import type { Config } from '../config.ts'
+import { OutOfUsage } from '../llm/out-of-usage.ts'
 import { readJson, writeJson } from '../store/json.ts'
 import type { FileStore } from '../store/types.ts'
 import { resultPath, taskIdFor, taskPath } from './names.ts'
@@ -28,7 +29,7 @@ export const createWorker = <W extends WorkerName>(agent: W, packages: Record<Pa
     const progress: Progress[] = []
     let writing = Promise.resolve()
     const save = (patch: Partial<Result>): Promise<void> => {
-      const result: Result = { taskId: id, status: 'working', progress: [...progress], output: null, error: null, finishedAt: null, ...patch }
+      const result: Result = { taskId: id, status: 'working', progress: [...progress], output: null, error: null, outOfUsage: null, finishedAt: null, ...patch }
       writing = writing.then(() => writeJson(store, resultPath(id), result))
       return writing
     }
@@ -47,7 +48,10 @@ export const createWorker = <W extends WorkerName>(agent: W, packages: Record<Pa
       await finish({ status: 'done', output })
     } catch (error) {
       console.error(`${task.kind} ${id} failed:`, error)
-      await finish({ status: 'failed', error: error instanceof Error ? error.message : String(error) })
+      await finish({
+        status: 'failed', error: error instanceof Error ? error.message : String(error),
+        outOfUsage: error instanceof OutOfUsage ? { resumesAt: error.resumesAt } : null,
+      })
     }
     console.log(`${task.kind} ${id} took ${Date.now() - started} ms`)
   }

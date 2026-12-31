@@ -7,7 +7,7 @@ import { type Language, type PackageSummary, PreferencesSchema, type View } from
 import { openQuestions } from '../../../shared/graph/facts.ts'
 import { createVigil } from '../../../platform/awake.ts'
 import type { Config } from '../../../platform/config.ts'
-import type { Llm } from '../../../platform/llm/index.ts'
+import { type Llm, OutOfUsage } from '../../../platform/llm/index.ts'
 import type { Speech } from '../../../platform/speech/deepgram.ts'
 import { refusalFor } from '../../../platform/pdf/check.ts'
 import { readJson, writeJson } from '../../../platform/store/json.ts'
@@ -21,6 +21,7 @@ import { createChannel, type Draft } from './channel.ts'
 import { createCommands } from './commands.ts'
 import { loadLibrary } from './library.ts'
 import { findReflex } from './reflexes.ts'
+import { spokenMoment } from './spoken.ts'
 import { createVoice } from './voice.ts'
 
 const DEFAULTS = { language: 'en', rate: 1 } as const
@@ -72,7 +73,9 @@ export const createSession = async ({ id, store, tasks, llm, speech, config }: P
         await work()
       } catch (error) {
         console.error('A request failed:', error)
-        say(preferences.language, [{ text: COPY[preferences.language].failed }])
+        const { language } = preferences
+        const text = error instanceof OutOfUsage ? COPY[language].outOfUsage(spokenMoment(error.resumesAt, language, config.TIME_ZONE)) : COPY[language].failed
+        say(language, [{ text }])
       } finally {
         setActivity({ conductor: 'idle' })
         channel.update({ busy: false })

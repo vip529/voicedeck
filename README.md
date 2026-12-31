@@ -99,6 +99,7 @@ Every setting is an environment variable with a default in [`src/platform/config
 | `LLM` | `claude-code` | `anthropic` uses an API key through a connector |
 | `LLM_FAST_MODEL`, `LLM_SMART_MODEL` | `sonnet` | Models for commands, and for reading documents |
 | `VOICE_EN`, `VOICE_HI` | `flux-priya-en`, `flux-shreya-hi` | Deepgram voices |
+| `TIME_ZONE` | `Asia/Kolkata` | For saying when Claude is available again |
 | `VITE_THEME` | `morning` | `night` for the dark theme, read by `npm run build` |
 
 What belongs to each set of papers, such as its folder and who "my" refers to, is in `src/shared/constants/packages.ts`. Sentences live in `src/agents/conductor/copy/`, one file per language. Words on screen live in `src/web/copy/`, colours in `src/web/theme/`.

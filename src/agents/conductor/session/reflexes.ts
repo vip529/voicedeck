@@ -6,6 +6,13 @@ type Reflex = { command: Command; words: Record<Language, readonly string[]> }
 /** Short answers that need no model, so that "yes" feels instant. The whole sentence must match. */
 const REFLEXES: readonly Reflex[] = [
   {
+    command: { action: 'complete' },
+    words: {
+      en: ['fill my forms', 'fill in my forms', 'fill in all my forms', 'fill all my forms', 'complete my forms', 'complete all my forms'],
+      hi: ['मेरे सारे फॉर्म भर दो', 'मेरे सारे फ़ॉर्म भर दो', 'सारे फॉर्म भर दो', 'सारे फ़ॉर्म भर दो', 'फॉर्म भर दो', 'फ़ॉर्म भर दो'],
+    },
+  },
+  {
     command: { action: 'confirm' },
     words: {
       en: ['yes', 'yes please', 'yeah', 'yep', 'sure', 'ok', 'okay', 'go ahead', 'yes go ahead', 'do it', 'yes do it', 'please do', 'confirm', 'use that', 'yes use that', 'apply'],

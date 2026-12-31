@@ -40,6 +40,8 @@ export const ResultSchema = z.object({
   progress: z.array(ProgressSchema),
   output: z.unknown(),
   error: z.string().nullable(),
+  /** Set when the model has nothing left for now. The date says when it does, if that is known. */
+  outOfUsage: z.object({ resumesAt: z.string().nullable() }).nullable().default(null),
   finishedAt: z.string().nullable(),
 })
 

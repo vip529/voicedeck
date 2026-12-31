@@ -1,14 +1,18 @@
-import { Gauge, Keyboard, LayoutGrid, type LucideIcon, Mic, MicOff, Pause, Play, Repeat, SendHorizontal, Undo2 } from 'lucide-react'
-import { type RefObject, useState } from 'react'
+import { Gauge, LayoutGrid, type LucideIcon, Mic, MicOff, Pause, Play, Repeat, Undo2 } from 'lucide-react'
+import type { RefObject } from 'react'
 import { UI } from '../copy/en.ts'
+import type { TalkState } from './Status.tsx'
+import { Typing } from './Typing.tsx'
 import { Waveform } from './Waveform.tsx'
 
-export type DockState = keyof Pick<typeof UI.dock, 'listening' | 'hearing' | 'thinking' | 'speaking' | 'paused' | 'muted'>
-
 type Props = {
-  status: DockState
+  status: TalkState
+  /** Whether the microphone is on, also while it waits for VoiceDeck to finish speaking. */
+  listens: boolean
   analyser: RefObject<AnalyserNode | null>
   asking: boolean
+  /** Nothing has been read yet, so there is one obvious thing to do. */
+  fresh: boolean
   slow: boolean
   canUndo: boolean
   onTell: (sentence: string) => void
@@ -17,9 +21,7 @@ type Props = {
   onOverview: () => void
 }
 
-const COLORS: Record<DockState, string> = {
-  listening: 'text-quiet', hearing: 'text-active', thinking: 'text-faint', speaking: 'text-ink', paused: 'text-faint', muted: 'text-faint',
-}
+const LIVE: readonly TalkState[] = ['listening', 'hearing', 'speaking']
 
 const Tool = ({ icon: Icon, label, onPress, disabled = false, pressed }: { icon: LucideIcon; label: string; onPress: () => void; disabled?: boolean; pressed?: boolean }) => (
   <button
@@ -30,53 +32,29 @@ const Tool = ({ icon: Icon, label, onPress, disabled = false, pressed }: { icon:
   </button>
 )
 
-const Typing = ({ onTell }: { onTell: (sentence: string) => void }) => {
-  const [text, setText] = useState('')
-  return (
-    <form
-      className="flex min-w-0 flex-1 items-center"
-      onSubmit={(event) => {
-        event.preventDefault()
-        if (text.trim() === '') return
-        onTell(text.trim())
-        setText('')
-      }}
-    >
-      <input
-        autoFocus value={text} onChange={(event) => setText(event.target.value)} placeholder={UI.dock.placeholder} aria-label={UI.dock.placeholder}
-        className="min-w-0 flex-1 bg-transparent px-2 text-body outline-none placeholder:text-quiet"
-      />
-      <button type="submit" aria-label={UI.dock.send} className="grid size-9 place-items-center rounded-full text-active"><SendHorizontal aria-hidden="true" className="size-[18px]" /></button>
-    </form>
-  )
-}
-
 /** Everything here can also be said. The buttons are for people who would rather press. */
-export const Dock = ({ status, analyser, asking, slow, canUndo, onTell, onMute, onPause, onOverview }: Props) => {
-  const [typing, setTyping] = useState(false)
+export const Dock = ({ status, listens, analyser, asking, fresh, slow, canUndo, onTell, onMute, onPause, onOverview }: Props) => {
   const talking = status === 'speaking' || status === 'paused'
   return (
-    <div className="flex h-[3.75rem] w-full max-w-[42rem] items-center gap-4 rounded-full bg-sheet pr-3.5 pl-2.5 text-neutral-900 shadow-lift">
+    <div className="flex min-h-[3.75rem] w-full max-w-[46rem] items-center gap-x-4 gap-y-2 max-sm:flex-wrap max-sm:py-2.5 rounded-[1.875rem] bg-sheet pr-3.5 pl-2.5 text-neutral-900 shadow-lift">
       <button
-        type="button" onClick={onMute} aria-label={status === 'muted' ? UI.dock.unmute : UI.dock.mute} title={status === 'muted' ? UI.dock.unmute : UI.dock.mute}
-        className={`grid size-10 shrink-0 place-items-center rounded-full transition-colors ${status === 'muted' ? 'bg-desk text-quiet' : 'bg-active text-on-active'}`}
+        type="button" onClick={onMute} aria-label={listens ? UI.dock.mute : UI.dock.unmute} title={listens ? UI.dock.mute : UI.dock.unmute}
+        className={`grid size-10 shrink-0 place-items-center rounded-full transition-colors ${listens ? 'bg-active text-on-active' : 'bg-desk text-quiet'}`}
       >
-        {status === 'muted' ? <MicOff aria-hidden="true" className="size-[18px]" /> : <Mic aria-hidden="true" className="size-[18px]" />}
+        {listens ? <Mic aria-hidden="true" className="size-[18px]" /> : <MicOff aria-hidden="true" className="size-[18px]" />}
       </button>
-      {typing ? <Typing onTell={onTell} /> : (
-        <>
-          <span className={asking ? 'max-sm:hidden' : 'max-sm:mr-auto'}>
-            <Waveform analyser={analyser} live={status === 'listening' || status === 'hearing' || status === 'speaking'} color={COLORS[status]} />
-          </span>
-          <span role="status" className="min-w-0 flex-1 truncate text-note text-quiet max-sm:sr-only">{UI.dock[status]}</span>
-        </>
-      )}
-      {asking && !typing ? (
-        <span className="ml-auto flex shrink-0 gap-1.5 whitespace-nowrap">
+      <span className="hidden sm:block"><Waveform analyser={analyser} live={LIVE.includes(status)} color={status === 'hearing' ? 'text-active' : 'text-quiet'} /></span>
+      <Typing onTell={onTell} />
+      {asking && (
+        <span className="ml-auto flex shrink-0 gap-1.5 whitespace-nowrap max-sm:w-full max-sm:justify-end">
           <button type="button" onClick={() => onTell(UI.phrases.no)} className="h-9 rounded-full px-4 text-body font-medium text-quiet hover:bg-desk hover:text-ink">{UI.decline}</button>
           <button type="button" onClick={() => onTell(UI.phrases.yes)} className="h-9 rounded-full bg-active px-5 text-body font-medium text-on-active">{UI.approve}</button>
         </span>
-      ) : (
+      )}
+      {!asking && fresh && (
+        <button type="button" onClick={() => onTell(UI.phrases.begin)} className="h-10 shrink-0 rounded-full bg-active px-5 max-sm:w-full text-body font-medium whitespace-nowrap text-on-active">{UI.begin}</button>
+      )}
+      {!asking && !fresh && (
         <span className="hidden sm:flex">
           <Tool icon={LayoutGrid} label={UI.dock.overview} onPress={onOverview} />
           <Tool icon={Undo2} label={UI.dock.undo} disabled={!canUndo} onPress={() => onTell(UI.phrases.undo)} />
@@ -85,7 +63,6 @@ export const Dock = ({ status, analyser, asking, slow, canUndo, onTell, onMute, 
           <Tool icon={Gauge} label={slow ? UI.dock.normal : UI.dock.slower} pressed={slow} onPress={() => onTell(slow ? UI.phrases.normal : UI.phrases.slower)} />
         </span>
       )}
-      <Tool icon={Keyboard} label={UI.dock.type} pressed={typing} onPress={() => setTyping((now) => !now)} />
     </div>
   )
 }

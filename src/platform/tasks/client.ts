@@ -3,6 +3,7 @@ import { FOLDERS } from '../../shared/constants/paths.ts'
 import { type Progress, ResultSchema, type TaskInput, type TaskKind, type TaskOutput, TASKS, type WorkerName } from '../../shared/contracts/task.ts'
 import type { Config } from '../config.ts'
 import { request, sleep } from '../http.ts'
+import { OutOfUsage } from '../llm/out-of-usage.ts'
 import { readJson, writeJson } from '../store/json.ts'
 import type { FileStore } from '../store/types.ts'
 import { createId, resultPath, taskPath } from './names.ts'
@@ -45,6 +46,7 @@ export const createTaskClient = (store: FileStore, config: Config, packageId: Pa
         sha = file.sha
         result.progress.slice(seen).forEach((step) => onProgress?.(step))
         seen = result.progress.length
+        if (result.outOfUsage) throw new OutOfUsage(result.outOfUsage.resumesAt)
         if (result.status === 'failed') throw new Error(result.error ?? `${kind} failed`)
         if (result.status === 'done') return output.parse(result.output) as TaskOutput<typeof kind>
       }

@@ -34,6 +34,8 @@ const ConfigSchema = z.object({
   EDITOR_BELL: z.string().default('http://http--voicedeck-editor--default.sprite.internal/ring'),
   POLL_MS: z.coerce.number().default(700),
   WATCH_MS: z.coerce.number().default(6_000),
+  /** For saying when something happens. */
+  TIME_ZONE: z.string().default('Asia/Kolkata'),
   AWAKE_MINUTES: z.coerce.number().default(20),
   TASK_TIMEOUT_MS: z.coerce.number().default(180_000),
 })

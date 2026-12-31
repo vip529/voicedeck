@@ -1,7 +1,7 @@
 /** All sizes are CSS pixels. A page is drawn at one pixel per PDF point and then scaled. */
 export const PAPER = { width: 595.28, height: 841.89 } as const
 
-export const FRAME = { top: 64, bottom: 212, side: 56, compactSide: 20, compactGap: 16 } as const
+export const FRAME = { top: 64, bottom: 232, side: 56, compactSide: 20, compactGap: 16 } as const
 
 export const PACKAGE = { gap: 28, heading: 40, tray: 128, trayGap: 26, trayWidth: 58, trayPaperGap: 46, maxWidth: 300, compactColumns: 3 } as const
 

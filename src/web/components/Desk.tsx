@@ -4,7 +4,7 @@ import { MANUAL_ATTRIBUTES } from '../../shared/constants/domain.ts'
 import type { Library, SessionState, SpokenLine } from '../../shared/contracts/session.ts'
 import { Caption } from './Caption.tsx'
 import { CompareHeadings } from './CompareHeadings.tsx'
-import { Dock, type DockState } from './Dock.tsx'
+import { Dock } from './Dock.tsx'
 import { Floor } from './Floor.tsx'
 import { FormIndex } from './FormIndex.tsx'
 import { MarginNote } from './MarginNote.tsx'
@@ -12,6 +12,7 @@ import { PackageLabels } from './PackageLabels.tsx'
 import { Ripple } from './Ripple.tsx'
 import { Stage } from './Stage.tsx'
 import { StartGate } from './StartGate.tsx'
+import { Status, type TalkState } from './Status.tsx'
 import { TopBar } from './TopBar.tsx'
 import { UI } from '../copy/en.ts'
 import { FRAME, PAPER } from '../layout/constants.ts'
@@ -52,7 +53,7 @@ export const Desk = ({ sound, onLeave }: Props) => {
   const { connected, library, graph, state, lines } = useSession()
   const screen = useScreen()
   const [view, show] = useView(state?.view, Boolean(state?.preview ?? state?.share ?? state?.question))
-  const { audio, analyser: microphone, unlock } = sound
+  const { audio, analyser: microphone, unlock, addMicrophone } = sound
   const [muted, setMuted] = useState(false)
 
   const onLine = useCallback((line: SpokenLine): void => { if (line.view) show(line.view) }, [show])
@@ -76,11 +77,19 @@ export const Desk = ({ sound, onLeave }: Props) => {
     return () => window.removeEventListener('keydown', onKey)
   }, [showAll])
 
+  /** Without a microphone so far, the button asks for one. */
+  const toggleMicrophone = (): void => {
+    if (audio?.stream) setMuted((now) => !now)
+    else void addMicrophone().catch(reportProblem)
+  }
+
   if (!library || !graph || !state) return null
 
-  const status = ((): DockState => {
+  const status = ((): TalkState => {
     if (speaker.speaking) return speaker.paused ? 'paused' : 'speaking'
     if (hearing) return 'hearing'
+    if (state.activity.analyst === 'reading') return 'reading'
+    if (state.activity.editor === 'writing') return 'writing'
     if (state.busy) return 'thinking'
     return muted || !audio?.stream ? 'muted' : 'listening'
   })()
@@ -89,7 +98,8 @@ export const Desk = ({ sound, onLeave }: Props) => {
   const shownPoses = dim(poses, view.mode === 'package' ? fadedPaths(library, state) : new Map())
   const focusPose = view.mode === 'focus' ? poses.get(library.forms.find(({ id }) => id === view.formId)?.path ?? '') : undefined
   const waiting = state.busy && !speaker.speaking && state.heard !== null
-  const caption = waiting ? { text: UI.heard(state.heard ?? ''), language: '' } : speaker.line ?? lines.at(-1) ?? { text: UI.opening, language: 'en' }
+  const caption = !audio ? { text: UI.start.hint, language: 'en' } : waiting ? { text: UI.heard(state.heard ?? ''), language: '' } : speaker.line ?? lines.at(-1) ?? { text: UI.opening, language: 'en' }
+  const fresh = graph.fields.length === 0 && !state.busy
   const asking = state.preview !== null || state.share !== null || Boolean(state.question?.suggestion)
 
   return (
@@ -112,14 +122,17 @@ export const Desk = ({ sound, onLeave }: Props) => {
       <TopBar state={state} boxes={boxes} connected={connected} back={view.mode === 'package' ? { label: UI.changePapers, go: onLeave } : { label: UI.allForms, go: showAll }} />
       <footer className="absolute inset-x-0 bottom-0 z-20 flex flex-col items-center justify-end gap-4 bg-desk px-5 pb-6" style={{ height: FRAME.bottom }}>
         {view.mode !== 'package' && <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-full h-10 bg-linear-to-t from-desk to-transparent" />}
-        <motion.div key={caption.text} className="flex flex-1 items-center" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={FADE}>
-          <Caption text={caption.text} language={caption.language} quiet={waiting} speaking={speaker.speaking} progress={speaker.progress} />
-        </motion.div>
+        <div className="flex flex-1 flex-col items-center justify-center gap-2">
+          {audio && <Status state={status} />}
+          <motion.div key={caption.text} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={FADE}>
+            <Caption text={caption.text} language={caption.language} quiet={waiting} speaking={speaker.speaking} progress={speaker.progress} />
+          </motion.div>
+        </div>
         {audio
           ? (
               <Dock
-                status={status} analyser={speaker.speaking ? speaker.analyser : microphone} asking={asking} slow={state.rate < NORMAL_RATE}
-                canUndo={state.workspace.undo.length > 0} onTell={tell} onMute={() => setMuted((now) => !now)} onPause={speaker.togglePause}
+                status={status} listens={!muted && Boolean(audio.stream)} analyser={speaker.speaking ? speaker.analyser : microphone} asking={asking} fresh={fresh} slow={state.rate < NORMAL_RATE}
+                canUndo={state.workspace.undo.length > 0} onTell={tell} onMute={toggleMicrophone} onPause={speaker.togglePause}
                 onOverview={showAll}
               />
             )

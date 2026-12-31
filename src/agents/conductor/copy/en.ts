@@ -80,5 +80,6 @@ export const en: Copy = {
   notHeard: 'Sorry, I did not catch that.',
   rate: 'Okay, like this.',
   backTo: 'Back to my question.',
+  outOfUsage: (when) => sentences('Claude has used up its limit for now, so I cannot read or think.', when ? `It comes back ${when}.` : 'Please try again in a little while.', 'I changed nothing.'),
   failed: 'Something went wrong, and I changed nothing. Please try again.',
 }

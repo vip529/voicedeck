@@ -2,8 +2,10 @@ import { z } from 'zod'
 import type { Config } from '../config.ts'
 import { createAnthropic } from './anthropic.ts'
 import { createClaudeCode } from './claude-code.ts'
+import { OutOfUsage } from './out-of-usage.ts'
 import type { Completion, Llm } from './types.ts'
 
+export { OutOfUsage } from './out-of-usage.ts'
 export type { Llm } from './types.ts'
 
 const PROVIDERS: Record<Config['LLM'], (config: Config) => Promise<Completion>> = {
@@ -31,7 +33,7 @@ export const createLlm = async (config: Config): Promise<Llm> => {
           return schema.parse(parseLoose(await complete({ system, prompt: prompt + problem, jsonSchema, effort })))
         } catch (error) {
           console.warn('The model did not give a usable answer:', error)
-          if (attempt >= ATTEMPTS) throw error
+          if (attempt >= ATTEMPTS || error instanceof OutOfUsage) throw error
           problem = error instanceof z.ZodError ? `\n\nYour last answer was not valid: ${error.message}` : ''
         }
       }
