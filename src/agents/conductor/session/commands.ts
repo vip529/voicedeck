@@ -27,6 +27,8 @@ const ACTIVITY: Record<TaskKind, Activity> = {
   apply: 'writing', undo: 'writing', redo: 'writing', finalise: 'writing', share: 'checking',
 }
 
+const MOVES_ON: readonly Command['action'][] = ['overview', 'showField', 'showForm', 'explain']
+
 const PACKAGE: View = { mode: 'package' }
 
 type Context = { language: Language; copy: Copy }
@@ -125,7 +127,8 @@ export const createCommands = (channel: Channel, store: FileStore, tasks: TaskCl
     return [{ text: opening, view: PACKAGE }, ...describeKept(copy, changeSet.kept).map((text) => ({ text })), { text: copy.shallI }]
   }
 
-  const step = async (kind: 'undo' | 'redo', { copy }: Context): Promise<Reply> => {
+  const step = async (kind: 'undo' | 'redo', context: Context): Promise<Reply> => {
+    const { copy } = context
     update({ preview: null, view: PACKAGE })
     const id = state().workspace[kind].at(-1)
     if (!id) return [{ text: kind === 'undo' ? copy.nothingToUndo : copy.nothingToRedo }]
@@ -133,7 +136,7 @@ export const createCommands = (channel: Channel, store: FileStore, tasks: TaskCl
     if (!changeSet) throw new Error(`Change ${id} is missing from the history.`)
     move(kind, changeSet)
     const count = changeSet.changes.length
-    return [{ text: kind === 'undo' ? copy.undone(count) : copy.redone(count), view: PACKAGE }]
+    return [{ text: kind === 'undo' ? copy.undone(count) : copy.redone(count), view: PACKAGE }, ...returnToQuestion(context)]
   }
 
   const handlers: CommandHandlers = {
@@ -165,7 +168,7 @@ export const createCommands = (channel: Channel, store: FileStore, tasks: TaskCl
       if (share) {
         const report = await run('share', share)
         update({ share: null, report })
-        return [{ text: report.passed ? copy.shareReady(report.recipient) : copy.shareBlocked }]
+        return [{ text: report.passed ? copy.shareReady(report.recipient) : copy.shareBlocked }, ...returnToQuestion(context)]
       }
       if (question?.suggestion) return answer(question.suggestion, context)
       return [{ text: copy.nothingPending }]
@@ -190,10 +193,11 @@ export const createCommands = (channel: Channel, store: FileStore, tasks: TaskCl
       const sources = graph().facts.find((fact) => fact.id === factId)?.candidates.flatMap(({ evidence }) => evidence.map((item) => item.documentId)) ?? []
       return sources.length > 0 ? [{ text: copy.evidence(new Set(sources).size), view: { mode: 'compare', factId } }] : [{ text: copy.notHeard }]
     },
-    remaining: async (_command, { copy }) => {
+    remaining: async (_command, context) => {
       const byHand = fieldsByHand(graph())
       const forms = new Set(byHand.map((field) => field.formId)).size
-      return [{ text: copy.remaining(refreshQuestions().length, byHand.length, forms), view: PACKAGE }]
+      const questions = refreshQuestions()
+      return [{ text: context.copy.remaining(questions.length, byHand.length, forms), view: PACKAGE }, ...ask(context, questions[0])]
     },
     explain: async ({ language, wish }) => {
       const { steps } = await llm.ask({
@@ -235,6 +239,8 @@ export const createCommands = (channel: Channel, store: FileStore, tasks: TaskCl
   }
 
   const obey = (command: Command, language: Language): Promise<Reply> => {
+    // Once the screen has moved on, a "yes" must not answer a question that is no longer in sight.
+    if (MOVES_ON.includes(command.action)) update({ question: null })
     const handler = handlers[command.action] as (command: Command, context: Context) => Promise<Reply>
     return handler(command, { language, copy: COPY[language] })
   }
