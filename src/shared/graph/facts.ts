@@ -1,0 +1,53 @@
+import type { Candidate, Evidence, Fact, Graph, Workspace } from '../contracts/document.ts'
+import type { Question } from '../contracts/change.ts'
+import { MANUAL_ATTRIBUTES } from '../constants/domain.ts'
+import { factId, sameValue } from '../utils/facts.ts'
+
+export type Finding = Pick<Fact, 'entity' | 'attribute' | 'variant'> & { value: string; evidence: Evidence }
+
+const newestDate = (candidate: Candidate): string =>
+  candidate.evidence.map((item) => item.documentDate ?? '').sort().at(-1) ?? ''
+
+/** Newest first, so the first candidate is always the one to suggest. */
+const byDate = (a: Candidate, b: Candidate): number => newestDate(b).localeCompare(newestDate(a))
+
+export const mergeFindings = (findings: readonly Finding[]): Fact[] => {
+  const facts = new Map<string, Fact>()
+  for (const { entity, attribute, variant, value, evidence } of findings) {
+    const id = factId({ entity, attribute, variant })
+    const fact: Fact = facts.get(id) ?? { id, entity, attribute, variant, candidates: [] }
+    const match = fact.candidates.find((candidate) => sameValue(candidate.value, value))
+    if (match) match.evidence.push(evidence)
+    else fact.candidates.push({ value, evidence: [evidence] })
+    fact.candidates.sort(byDate)
+    facts.set(id, fact)
+  }
+  return [...facts.values()]
+}
+
+export const findingsOf = (facts: readonly Fact[]): Finding[] =>
+  facts.flatMap(({ entity, attribute, variant, candidates }) =>
+    candidates.flatMap(({ value, evidence }) => evidence.map((item) => ({ entity, attribute, variant, value, evidence: item }))))
+
+/** The agreed value: what the user decided, or the only value the documents give. */
+export const settledValue = (fact: Fact | undefined, id: string, workspace: Workspace): string | null => {
+  const decided = workspace.facts[id]
+  if (decided !== undefined) return decided
+  return fact?.candidates.length === 1 ? fact.candidates[0]?.value ?? null : null
+}
+
+export const openQuestions = (graph: Graph, workspace: Workspace): Question[] => {
+  const facts = new Map(graph.facts.map((fact) => [fact.id, fact]))
+  const questions = new Map<string, Question>()
+  for (const field of graph.fields) {
+    if (MANUAL_ATTRIBUTES.includes(field.attribute) || settledValue(facts.get(field.factId), field.factId, workspace) !== null) continue
+    const candidates = facts.get(field.factId)?.candidates ?? []
+    const question = questions.get(field.factId) ?? {
+      id: field.factId, kind: candidates.length > 1 ? 'conflict' as const : 'missing' as const, factId: field.factId,
+      fieldIds: [], candidates, suggestion: candidates[0]?.value ?? null,
+    }
+    question.fieldIds.push(field.id)
+    questions.set(field.factId, question)
+  }
+  return [...questions.values()].sort((a, b) => a.kind.localeCompare(b.kind))
+}

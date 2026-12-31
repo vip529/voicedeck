@@ -1,0 +1,101 @@
+import type { ChangeRequest, ChangeSet, FieldChange, KeptField } from '../contracts/change.ts'
+import type { Field, FieldValue, Graph, Variant, Workspace } from '../contracts/document.ts'
+import { MANUAL_ATTRIBUTES } from '../constants/domain.ts'
+import { factId, sameValue } from '../utils/facts.ts'
+import { settledValue } from './facts.ts'
+
+export const BLANK: FieldValue = { value: '', state: 'empty' }
+
+export const valueOf = (workspace: Workspace, fieldId: string): FieldValue => workspace.values[fieldId] ?? BLANK
+
+const isFinal = (workspace: Workspace, field: Field): boolean => workspace.status[field.formId] === 'final'
+
+const differs = ({ from, to }: FieldChange): boolean => from.value !== to.value || from.state !== to.state
+
+/** Fills every field it is sure about. Conflicts and gaps are marked, never guessed. */
+export const planCompletion = (id: string, graph: Graph, workspace: Workspace): ChangeSet => {
+  const facts = new Map(graph.facts.map((fact) => [fact.id, fact]))
+  const target = (field: Field): FieldValue => {
+    if (MANUAL_ATTRIBUTES.includes(field.attribute)) return { value: '', state: 'manual' }
+    const fact = facts.get(field.factId)
+    const value = settledValue(fact, field.factId, workspace)
+    if (value !== null) return { value, state: 'filled' }
+    return { value: '', state: (fact?.candidates.length ?? 0) > 1 ? 'uncertain' : 'missing' }
+  }
+  const changes = graph.fields
+    .filter((field) => !isFinal(workspace, field) && valueOf(workspace, field.id).state !== 'filled')
+    .map((field) => ({ fieldId: field.id, from: valueOf(workspace, field.id), to: target(field) }))
+    .filter(differs)
+  return { id, reason: 'complete', value: null, changes, kept: [], facts: [] }
+}
+
+export const planAnswer = (id: string, graph: Graph, workspace: Workspace, answered: string, value: string): ChangeSet => ({
+  id,
+  reason: 'answer',
+  value,
+  changes: graph.fields
+    .filter((field) => field.factId === answered && !isFinal(workspace, field))
+    .map((field) => ({ fieldId: field.id, from: valueOf(workspace, field.id), to: { value, state: 'filled' as const } }))
+    .filter(differs),
+  kept: [],
+  facts: [{ factId: answered, from: workspace.facts[answered] ?? null, to: value }],
+})
+
+const chooseVariant = (related: readonly Field[], asked: Variant | null): Variant => {
+  if (asked) return asked
+  return related.some((field) => field.variant === 'current') ? 'current' : related[0]?.variant ?? 'none'
+}
+
+/** "Change it everywhere, except ...": finds every related field and says why each one changes or stays. */
+export const planChange = (id: string, graph: Graph, workspace: Workspace, request: ChangeRequest): ChangeSet => {
+  const { target, value } = request
+  const sameAttribute = graph.fields.filter((field) => field.attribute === target.attribute)
+  const related = sameAttribute.filter((field) => field.entity === target.entity)
+  const variant = chooseVariant(related, target.variant)
+
+  const reasonToKeep = (field: Field): KeptField['reason'] | null => {
+    if (request.exceptPurposes.includes(field.purpose)) return 'purpose'
+    if (field.variant !== variant && !request.everyVariant) return 'variant'
+    if (request.exceptForms.includes(field.formId)) return 'form'
+    if (request.onlyForms.length > 0 && !request.onlyForms.includes(field.formId)) return 'form'
+    return isFinal(workspace, field) ? 'final' : null
+  }
+
+  const changes: FieldChange[] = []
+  const kept: KeptField[] = sameAttribute
+    .filter((field) => field.entity !== target.entity && request.exceptEntities.includes(field.entity))
+    .map((field) => ({ fieldId: field.id, reason: 'entity' }))
+  for (const field of related) {
+    const reason = reasonToKeep(field)
+    if (reason) {
+      kept.push({ fieldId: field.id, reason })
+      continue
+    }
+    const from = valueOf(workspace, field.id)
+    if (from.state !== 'filled' || !sameValue(from.value, value)) changes.push({ fieldId: field.id, from, to: { value, state: 'filled' } })
+  }
+  const changed = factId({ ...target, variant })
+  const facts = changes.length > 0 ? [{ factId: changed, from: workspace.facts[changed] ?? null, to: value }] : []
+  return { id, reason: 'change', value, changes, kept, facts }
+}
+
+export const invert = (changeSet: ChangeSet): ChangeSet => ({
+  ...changeSet,
+  reason: 'undo',
+  changes: changeSet.changes.map(({ fieldId, from, to }) => ({ fieldId, from: to, to: from })),
+  facts: changeSet.facts.map(({ factId: id, from, to }) => ({ factId: id, from: to, to: from })),
+})
+
+export const applyChanges = (workspace: Workspace, changeSet: ChangeSet): Workspace => {
+  const facts = { ...workspace.facts }
+  for (const { factId: id, to } of changeSet.facts) {
+    if (to === null) Reflect.deleteProperty(facts, id)
+    else facts[id] = to
+  }
+  return {
+    ...workspace,
+    revision: workspace.revision + 1,
+    values: { ...workspace.values, ...Object.fromEntries(changeSet.changes.map(({ fieldId, to }) => [fieldId, to])) },
+    facts,
+  }
+}
