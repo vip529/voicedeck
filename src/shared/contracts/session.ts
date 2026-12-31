@@ -1,5 +1,7 @@
 import { z } from 'zod'
 import { LANGUAGES } from '../constants/domain.ts'
+import { PACKAGE_IDS } from '../constants/packages.ts'
+import { REFUSALS } from '../constants/uploads.ts'
 import { ChangeSetSchema, QuestionSchema } from './change.ts'
 import { GraphSchema, WorkspaceSchema } from './document.ts'
 import { PrivacyReportSchema, SharePlanSchema } from './share.ts'
@@ -36,6 +38,13 @@ export const LibraryFileSchema = z.object({ id: z.string(), name: z.string(), pa
 /** The files as they are in Box right now, before anything has been read. */
 export const LibrarySchema = z.object({ forms: z.array(LibraryFileSchema), documents: z.array(LibraryFileSchema) })
 
+/** What the start screen shows of one package. */
+export const PackageSummarySchema = z.object({ id: z.enum(PACKAGE_IDS), library: LibrarySchema, started: z.boolean() })
+export const PackageListSchema = z.array(PackageSummarySchema)
+
+/** The answer to an added file. It is kept only when there is no refusal. */
+export const UploadAnswerSchema = z.object({ refusal: z.enum(REFUSALS).nullable() })
+
 export const SpokenLineSchema = z.object({
   id: z.string(), text: z.string(), language: LanguageSchema, view: ViewSchema.nullable(),
 })
@@ -52,6 +61,7 @@ export type View = z.infer<typeof ViewSchema>
 export type Activity = z.infer<typeof ActivitySchema>
 export type SessionState = z.infer<typeof SessionStateSchema>
 export type Library = z.infer<typeof LibrarySchema>
+export type PackageSummary = z.infer<typeof PackageSummarySchema>
 export type LibraryFile = z.infer<typeof LibraryFileSchema>
 export type SpokenLine = z.infer<typeof SpokenLineSchema>
 export type ServerEvent = z.infer<typeof ServerEventSchema>

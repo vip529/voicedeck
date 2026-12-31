@@ -1,3 +1,4 @@
+import { sentences } from './join.ts'
 import type { Copy } from './types.ts'
 
 const list = new Intl.ListFormat('hi')
@@ -5,6 +6,8 @@ const join = (items: string[]): string => list.format(items)
 
 export const hi: Copy = {
   entity: {
+    applicant: 'आप', coApplicant: 'सह-आवेदक', spouse: 'जीवनसाथी', emergencyContact: 'आपातकालीन संपर्क', reference: 'परिचित',
+    employer: 'कंपनी', landlord: 'मकान मालिक', company: 'कंपनी',
     student: 'बच्चे', father: 'पिता', mother: 'माँ', grandfather: 'दादाजी', grandmother: 'दादीजी',
     household: 'घर', doctor: 'डॉक्टर', school: 'स्कूल', bank: 'बैंक', other: 'इस',
   },
@@ -15,13 +18,21 @@ export const hi: Copy = {
   something: { one: 'जानकारी', many: 'जवाब' },
   join,
   reading: 'ठीक है। मैं आपके दस्तावेज़ पढ़ रही हूँ।',
-  completed: (filled, total, byHand, questions) =>
-    `${total} में से ${filled} खाने भर गए हैं। ${byHand} दस्तख़त और तारीख़ें आपको ही भरनी हैं। ${questions === 0 ? 'मेरा कोई सवाल नहीं है।' : `मेरे ${questions} सवाल हैं।`}`,
+  completed: ({ filled, total, byHand, leftOut, questions }) => sentences(
+    `${total} में से ${filled} खाने भर गए हैं।`,
+    byHand > 0 && `${byHand} दस्तख़त और तारीख़ें आपको ही भरनी हैं।`,
+    leftOut > 0 && `${leftOut} टिक वाले खाने और सूचियाँ भी आप पर छोड़ती हूँ।`,
+    questions === 0 ? 'मेरा कोई सवाल नहीं है।' : `मेरे ${questions} सवाल हैं।`,
+  ),
   conflict: (who, what, count, value, document) =>
     `${who} के लिए मुझे ${count} अलग ${what} मिले। सबसे नया ${value} है, जो ${document} में है। क्या यही लिखूँ?`,
   missing: (label, form) => `${form} में ${label} के लिए क्या लिखूँ?`,
   answered: (count) => `हो गया, ${count} खानों में।`,
-  allAnswered: (byHand) => `यह मेरा आख़िरी सवाल था। अब सिर्फ़ ${byHand} दस्तख़त और तारीख़ें बाक़ी हैं।`,
+  allAnswered: (skipped, byHand) => sentences(
+    'यह मेरा आख़िरी सवाल था।',
+    skipped > 0 && `आपने ${skipped} सवाल छोड़े हैं, जब चाहें पूछिए कि क्या बाक़ी है।`,
+    byHand > 0 && `अब सिर्फ़ ${byHand} दस्तख़त और तारीख़ें बाक़ी हैं।`,
+  ),
   preview: ({ changes, forms }) => `${forms} फ़ॉर्म में ${changes} खाने बदलेंगे।`,
   keptPurpose: (count) => `${count} मिलते-जुलते खाने वैसे ही रहेंगे, जैसा आपने कहा।`,
   keptVariant: (count) => `${count} खाने स्थायी पता माँगते हैं, इसलिए मैं उन्हें नहीं बदलूँगी।`,
@@ -36,15 +47,20 @@ export const hi: Copy = {
   redone: (count) => `फिर से कर दिया, ${count} खानों में।`,
   nothingToUndo: 'वापस करने के लिए कुछ नहीं है।',
   nothingToRedo: 'दोबारा करने के लिए कुछ नहीं है।',
+  skipped: 'ठीक है, वह खाना मैंने ख़ाली छोड़ दिया।',
   cancelled: 'ठीक है, मैंने कुछ नहीं बदला।',
   nothingPending: 'अभी मैं किसी जवाब का इंतज़ार नहीं कर रही। बताइए, क्या करना है?',
-  arrived: (document, { changes, forms }) => `नया ${document} आया है। ${forms} फ़ॉर्म के ${changes} खानों में अब भी पुरानी जानकारी है।`,
+  arrived: (documents, { changes, forms }) => `नया ${join(documents)} आया है। ${forms} फ़ॉर्म के ${changes} खाने बदलेंगे।`,
   showing: (what) => `यह रहा ${what}।`,
-  signature: (who) => `यहाँ ${who} के दस्तख़त चाहिए।`,
+  signature: (who) => (who === null ? 'यहाँ आपके दस्तख़त चाहिए।' : `यहाँ ${who} के दस्तख़त चाहिए।`),
   evidence: (count) => (count === 1 ? 'यह जानकारी यहाँ से आई है।' : `ये रहे ${count} दस्तावेज़, साथ-साथ।`),
   overview: 'ये रहे आपके सारे फ़ॉर्म।',
   remaining: (questions, byHand, forms) =>
-    `${questions > 0 ? `मेरे ${questions} सवाल बाक़ी हैं। ` : ''}${forms} फ़ॉर्म में ${byHand} दस्तख़त और तारीख़ें बाक़ी हैं।`,
+    sentences(
+      questions > 0 && `मेरे ${questions} सवाल बाक़ी हैं।`,
+      byHand > 0 && `${forms} फ़ॉर्म में ${byHand} दस्तख़त और तारीख़ें बाक़ी हैं।`,
+      questions === 0 && byHand === 0 && 'कुछ बाक़ी नहीं है। सारे खाने भर गए हैं।',
+    ),
   sharePreview: ({ recipient, forms, everyForm, hidden, examples }) => {
     const sent = everyForm ? `सभी ${forms.length} फॉर्म` : `सिर्फ़ ${join(forms)}`
     const blacked = hidden === 0 ? '' : `, और उसमें ${hidden} खाने छिपाऊँगी${hidden > examples.length ? ', जैसे' : ':'} ${join(examples)}`

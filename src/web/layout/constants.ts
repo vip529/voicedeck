@@ -17,3 +17,8 @@ export const SCROLL = { line: 80, page: 420, wheelLine: 32 } as const
 
 /** Below this width the notes and thumbnails give way to the paper itself. */
 export const COMPACT_WIDTH = 900
+
+/** The start screen. */
+export const START = {
+  maxWidth: 1240, paper: { width: 104, height: 104 * (PAPER.height / PAPER.width) }, fan: { width: 58, overlap: 26, turn: 3 },
+} as const

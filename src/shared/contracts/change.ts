@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { CHANGE_REASONS, KEPT_REASONS, QUESTION_KINDS } from '../constants/domain.ts'
-import { AttributeSchema, CandidateSchema, EntitySchema, FieldValueSchema, PurposeSchema, VariantSchema } from './document.ts'
+import { AttributeSchema, CandidateSchema, DetailSchema, EntitySchema, FieldValueSchema, PurposeSchema, VariantSchema } from './document.ts'
 
 export const FieldChangeSchema = z.object({ fieldId: z.string(), from: FieldValueSchema, to: FieldValueSchema })
 
@@ -19,6 +19,7 @@ export const ChangeSetSchema = z.object({
 export const SelectorSchema = z.object({
   entity: EntitySchema,
   attribute: AttributeSchema,
+  detail: DetailSchema.describe('The fourth part of the fact id, or empty when it has none'),
   variant: VariantSchema.nullable().describe('null when the user did not say which one'),
 })
 

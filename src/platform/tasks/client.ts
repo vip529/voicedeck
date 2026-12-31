@@ -1,3 +1,4 @@
+import type { PackageId } from '../../shared/constants/packages.ts'
 import { FOLDERS } from '../../shared/constants/paths.ts'
 import { type Progress, ResultSchema, type TaskInput, type TaskKind, type TaskOutput, TASKS, type WorkerName } from '../../shared/contracts/task.ts'
 import type { Config } from '../config.ts'
@@ -12,7 +13,8 @@ export type TaskClient = {
   run: <K extends TaskKind>(kind: K, input: TaskInput<K>, onProgress?: (progress: Progress) => void) => Promise<TaskOutput<K>>
 }
 
-export const createTaskClient = (store: FileStore, config: Config): TaskClient => {
+/** `store` is the whole Box folder. Tasks of every package wait in one place, so one bell is enough. */
+export const createTaskClient = (store: FileStore, config: Config, packageId: PackageId): TaskClient => {
   const bells: Record<WorkerName, string> = { analyst: config.ANALYST_BELL, editor: config.EDITOR_BELL }
 
   /** The bell carries no data. It only wakes the Sprite so that it looks in Box now. */
@@ -29,7 +31,7 @@ export const createTaskClient = (store: FileStore, config: Config): TaskClient =
     const id = createId()
     const path = resultPath(id)
     const awake = ring(agent)
-    await writeJson(store, taskPath(id, agent), { id, kind, createdAt: new Date().toISOString(), input })
+    await writeJson(store, taskPath(id, agent), { id, packageId, kind, createdAt: new Date().toISOString(), input })
     await awake
     void ring(agent)
 

@@ -19,9 +19,10 @@ const slug = (text: string): string => text.toLowerCase().replace(/[^\p{L}\p{N}]
 
 /** Knows nothing about language. It does exactly what an approved change set says, and nothing else. */
 export const createEditor = (store: FileStore): Handlers<'editor'> => {
-  const fill = async (form: Form, graph: Graph, workspace: Workspace): Promise<Uint8Array> => {
+  /** A form that was taken away meanwhile needs no writing. */
+  const fill = async (form: Form, graph: Graph, workspace: Workspace): Promise<Uint8Array | null> => {
     const blank = await store.read(form.path)
-    if (!blank) throw new Error(`${form.path} is missing.`)
+    if (!blank) return null
     const fields = graph.fields.filter((field) => field.formId === form.id)
     return fillPdf(blank, new Map(fields.map((field) => [field.pdfName, valueOf(workspace, field.id).value])))
   }
@@ -29,7 +30,9 @@ export const createEditor = (store: FileStore): Handlers<'editor'> => {
   const writeForms = async (changeSet: ChangeSet, graph: Graph, workspace: Workspace, report: Report): Promise<void> => {
     const touched = new Set(changeSet.changes.map(({ fieldId }) => graph.fields.find((field) => field.id === fieldId)?.formId))
     await Promise.all(graph.forms.filter((form) => touched.has(form.id)).map(async (form) => {
-      await store.write(completedPath(form), await fill(form, graph, workspace), MEDIA_TYPES.pdf)
+      const bytes = await fill(form, graph, workspace)
+      if (!bytes) return
+      await store.write(completedPath(form), bytes, MEDIA_TYPES.pdf)
       report({ kind: 'formWritten', id: form.id })
     }))
   }
@@ -85,7 +88,9 @@ export const createEditor = (store: FileStore): Handlers<'editor'> => {
         const secrets = hidden.map((field) => valueOf(workspace, field.id).value)
           .filter((value) => value !== '' && ![...shown].some((visible) => visible.includes(value)))
         const before = await store.read(completedPath(form))
-        const bytes = redactPdf(await fill(form, graph, workspace), hidden)
+        const filled = await fill(form, graph, workspace)
+        if (!filled) throw new Error(`${form.path} is missing.`)
+        const bytes = redactPdf(filled, hidden)
         const after = await store.read(completedPath(form))
         const originalKept = before !== null && after !== null && Buffer.from(before).equals(after)
         return { form, bytes, check: inspectRedaction(bytes, hidden, secrets), originalKept }

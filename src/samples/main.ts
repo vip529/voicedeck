@@ -1,5 +1,6 @@
 import { readConfig } from '../platform/config.ts'
 import { createStore } from '../platform/store/index.ts'
+import { packageStore } from '../platform/store/scoped.ts'
 import { writeJson } from '../platform/store/json.ts'
 import { EMPTY_GRAPH, EMPTY_WORKSPACE } from '../platform/store/state.ts'
 import { MEDIA_TYPES } from '../shared/constants/media.ts'
@@ -12,7 +13,7 @@ import { renderSource } from './render/source.ts'
 
 const SWAP_FLAG = '--new-address-proof'
 
-const store = await createStore(readConfig())
+const store = packageStore(await createStore(readConfig()), 'school')
 const swap = process.argv.includes(SWAP_FLAG)
 
 if (!swap) {

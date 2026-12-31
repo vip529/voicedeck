@@ -1,3 +1,4 @@
+import type { PackageSettings } from '../../../shared/constants/packages.ts'
 import { type ChangeSet, ChangeSetSchema, type Question } from '../../../shared/contracts/change.ts'
 import type { Activity, Language, SessionState, View } from '../../../shared/contracts/session.ts'
 import type { TaskInput, TaskKind, TaskOutput } from '../../../shared/contracts/task.ts'
@@ -35,9 +36,13 @@ type Context = { language: Language; copy: Copy }
 type Reply = readonly Draft[]
 export type CommandHandlers = { [A in Command['action']]: (command: Extract<Command, { action: A }>, context: Context) => Promise<Reply> }
 
-export const createCommands = (channel: Channel, store: FileStore, tasks: TaskClient, llm: Llm, voice: Voice, onUnsaved: () => void) => {
+type Tools = { channel: Channel; store: FileStore; tasks: TaskClient; llm: Llm; voice: Voice; settings: Pick<PackageSettings, 'about' | 'speaker'> }
+
+export const createCommands = ({ channel, store, tasks, llm, voice, settings: { about, speaker } }: Tools, onUnsaved: () => void) => {
   const { state, graph, update } = channel
   const history = new Map<string, ChangeSet>()
+  /** Questions the person did not want to answer now. They come back when asked for. */
+  const skipped = new Set<string>()
   let saving = Promise.resolve()
   let unsaved = 0
 
@@ -97,6 +102,8 @@ export const createCommands = (channel: Channel, store: FileStore, tasks: TaskCl
     })
   }
 
+  const nextQuestion = (): Question | undefined => refreshQuestions().find(({ id }) => !skipped.has(id))
+
   const ask = ({ language }: Context, question: Question | undefined): Reply => {
     update({ question: question ?? null })
     return question ? [{ text: describeQuestion(language, graph(), question), view: focus(question.fieldIds[0]) }] : []
@@ -113,11 +120,11 @@ export const createCommands = (channel: Channel, store: FileStore, tasks: TaskCl
     if (!question) return [{ text: context.copy.nothingPending }]
     const changeSet = planAnswer(createId(), graph(), state().workspace, question.factId, value)
     move('apply', changeSet)
-    const next = refreshQuestions()[0]
+    const next = nextQuestion()
     const done = context.copy.answered(changeSet.changes.length)
     return next
       ? [{ text: done }, ...ask(context, next)]
-      : [...ask(context, undefined), { text: done, view: PACKAGE }, { text: context.copy.allAnswered(fieldsByHand(graph()).length) }]
+      : [...ask(context, undefined), { text: done, view: PACKAGE }, { text: context.copy.allAnswered(state().questionsLeft, fieldsByHand(graph()).length) }]
   }
 
   const showPreview = (changeSet: ChangeSet, opening: string, { copy, language }: Context): Reply => {
@@ -143,12 +150,15 @@ export const createCommands = (channel: Channel, store: FileStore, tasks: TaskCl
     complete: async (_command, context) => {
       update({ read: { sources: [], forms: [] }, view: PACKAGE, preview: null, question: null })
       channel.say(context.language, [{ text: context.copy.reading, view: PACKAGE }])
+      skipped.clear()
       const { changeSet, questions } = await run('complete', {})
       channel.setGraph(await loadGraph(store))
       if (changeSet.changes.length > 0) move('apply', changeSet)
       const { workspace } = state()
-      const filled = countFilled(graph(), workspace)
-      const summary = context.copy.completed(filled, graph().fields.length, fieldsByHand(graph()).length, questions.length)
+      const summary = context.copy.completed({
+        filled: countFilled(graph(), workspace), total: graph().fields.length, byHand: fieldsByHand(graph()).length,
+        leftOut: graph().forms.reduce((sum, form) => sum + form.leftOut, 0), questions: questions.length,
+      })
       return [{ text: summary, view: PACKAGE }, ...ask(context, refreshQuestions()[0])]
     },
     change: async ({ request }, context) => {
@@ -173,10 +183,16 @@ export const createCommands = (channel: Channel, store: FileStore, tasks: TaskCl
       if (question?.suggestion) return answer(question.suggestion, context)
       return [{ text: copy.nothingPending }]
     },
-    cancel: async (_command, { copy }) => {
-      const { preview, share } = state()
-      update({ preview: null, share: null, ...(preview || share ? {} : { question: null }) })
-      return [{ text: preview || share ? copy.cancelled : copy.leftAlone, view: PACKAGE }]
+    cancel: async (_command, context) => {
+      const { preview, share, question } = state()
+      const { copy } = context
+      if (preview || share || !question) {
+        update({ preview: null, share: null })
+        return [{ text: preview || share ? copy.cancelled : copy.leftAlone, view: PACKAGE }]
+      }
+      skipped.add(question.id)
+      const next = nextQuestion()
+      return next ? [{ text: copy.skipped }, ...ask(context, next)] : [...ask(context, undefined), { text: copy.leftAlone, view: PACKAGE }]
     },
     undo: (_command, context) => step('undo', context),
     redo: (_command, context) => step('redo', context),
@@ -184,7 +200,7 @@ export const createCommands = (channel: Channel, store: FileStore, tasks: TaskCl
     showField: async ({ fieldId }, { copy }) => {
       const field = findField(graph(), fieldId)
       if (!field) return [{ text: copy.notHeard }]
-      const text = field.attribute === 'signature' ? copy.signature(copy.entity[field.entity]) : copy.showing(field.label)
+      const text = field.attribute === 'signature' ? copy.signature(field.entity === 'other' || field.entity === speaker ? null : copy.entity[field.entity]) : copy.showing(field.label)
       return [{ text, view: focus(fieldId) }]
     },
     showForm: async ({ formId }, { copy }) => {
@@ -196,6 +212,7 @@ export const createCommands = (channel: Channel, store: FileStore, tasks: TaskCl
       return sources.length > 0 ? [{ text: copy.evidence(new Set(sources).size), view: { mode: 'compare', factId } }] : [{ text: copy.notHeard }]
     },
     remaining: async (_command, context) => {
+      skipped.clear()
       const byHand = fieldsByHand(graph())
       const forms = new Set(byHand.map((field) => field.formId)).size
       const questions = refreshQuestions()
@@ -203,7 +220,7 @@ export const createCommands = (channel: Channel, store: FileStore, tasks: TaskCl
     },
     explain: async ({ language, wish }) => {
       const { steps } = await llm.ask({
-        system: explainSystem(language), prompt: describeProgress(wish, graph(), state().workspace), schema: ExplanationSchema, effort: 'smart',
+        system: explainSystem(language, about), prompt: describeProgress(wish, graph(), state().workspace), schema: ExplanationSchema, effort: 'smart',
       })
       return steps.map(({ text, fieldId }) => ({ text, view: focus(fieldId ?? undefined) }))
     },
@@ -231,14 +248,14 @@ export const createCommands = (channel: Channel, store: FileStore, tasks: TaskCl
     clarify: async ({ say }) => [{ text: say }],
   }
 
-  /** Called when a document in Box was replaced or added. */
-  const reread = async (path: string, name: string, context: Context): Promise<Reply> => {
-    const { changeSet } = await run('reread', { path })
+  /** Called when documents in Box were replaced or added. */
+  const reread = async (paths: string[], context: Context): Promise<Reply> => {
+    const { changeSet } = await run('reread', { paths })
     channel.setGraph(await loadGraph(store))
     refreshQuestions()
     if (changeSet.changes.length === 0) return []
-    const title = graph().sources.find((source) => source.path === path)?.title ?? name
-    return showPreview(changeSet, context.copy.arrived(title.toLowerCase(), countChanges(graph(), changeSet)), context)
+    const titles = graph().sources.filter(({ path }) => paths.includes(path)).map(({ title }) => title.toLowerCase())
+    return showPreview(changeSet, context.copy.arrived(titles, countChanges(graph(), changeSet)), context)
   }
 
   const obey = (command: Command, language: Language): Promise<Reply> => {
@@ -248,5 +265,12 @@ export const createCommands = (channel: Channel, store: FileStore, tasks: TaskCl
     return handler(command, { language, copy: COPY[language] })
   }
 
-  return { obey, reread, setActivity }
+  /** Forgets every plan and every skipped question, once everything on its way to Box has arrived. */
+  const restart = async (): Promise<void> => {
+    await saving
+    history.clear()
+    skipped.clear()
+  }
+
+  return { obey, reread, restart, refreshQuestions, setActivity }
 }

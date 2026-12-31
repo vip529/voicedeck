@@ -4,10 +4,7 @@ import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
 GlobalWorkerOptions.workerSrc = workerUrl
 
 const files = new Map<string, Promise<PDFDocumentProxy>>()
-const pages = new Map<string, Promise<PDFPageProxy>>()
-
-/** The samples are one page long, and so are the forms this is built for. */
-const FIRST_PAGE = 1
+const pages = new Map<string, Promise<PDFPageProxy[]>>()
 
 const loadFile = (url: string): Promise<PDFDocumentProxy> => {
   const known = files.get(url) ?? getDocument({ url }).promise
@@ -21,8 +18,9 @@ export const loadTitle = async (url: string): Promise<string> => {
   return 'Title' in info && typeof info.Title === 'string' ? info.Title : ''
 }
 
-export const loadPage = (url: string): Promise<PDFPageProxy> => {
-  const known = pages.get(url) ?? loadFile(url).then((document) => document.getPage(FIRST_PAGE))
+export const loadPages = (url: string): Promise<PDFPageProxy[]> => {
+  const known = pages.get(url) ?? loadFile(url).then((document) =>
+    Promise.all(Array.from({ length: document.numPages }, (_, index) => document.getPage(index + 1))))
   pages.set(url, known)
   return known
 }

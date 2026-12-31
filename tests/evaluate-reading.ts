@@ -2,13 +2,14 @@ import { createAnalyst } from '../src/agents/analyst/handlers.ts'
 import { readConfig } from '../src/platform/config.ts'
 import { createLlm } from '../src/platform/llm/index.ts'
 import { loadGraph } from '../src/platform/store/state.ts'
+import { PACKAGES } from '../src/shared/constants/packages.ts'
 import type { Graph } from '../src/shared/contracts/document.ts'
 import { createWorld, quiet } from './support/world.ts'
 
 /** Compares the real model with the right answers for the samples. Costs model time, so it is not part of the tests. */
 const { store } = await createWorld()
 const read = async (llm: Parameters<typeof createAnalyst>[1]): Promise<Graph> => {
-  await createAnalyst(store, llm).complete({}, quiet)
+  await createAnalyst(store, llm, PACKAGES.school.about).complete({}, quiet)
   return loadGraph(store)
 }
 const real = await read(await createLlm(readConfig()))

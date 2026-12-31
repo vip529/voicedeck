@@ -1,13 +1,17 @@
+import { type PackageId, PACKAGES } from '../../../shared/constants/packages.ts'
+import { FOLDER_OF, type FileKind, LIMITS, type Refusal } from '../../../shared/constants/uploads.ts'
+import { MEDIA_TYPES } from '../../../shared/constants/media.ts'
 import { FILES } from '../../../shared/constants/paths.ts'
 import { LANGUAGES } from '../../../shared/constants/domain.ts'
-import { type Language, PreferencesSchema, type View } from '../../../shared/contracts/session.ts'
+import { type Language, type PackageSummary, PreferencesSchema, type View } from '../../../shared/contracts/session.ts'
 import { openQuestions } from '../../../shared/graph/facts.ts'
 import { createVigil } from '../../../platform/awake.ts'
 import type { Config } from '../../../platform/config.ts'
 import type { Llm } from '../../../platform/llm/index.ts'
 import type { Speech } from '../../../platform/speech/deepgram.ts'
+import { refusalFor } from '../../../platform/pdf/check.ts'
 import { readJson, writeJson } from '../../../platform/store/json.ts'
-import { loadGraph, loadWorkspace } from '../../../platform/store/state.ts'
+import { EMPTY_GRAPH, EMPTY_WORKSPACE, loadGraph, loadWorkspace } from '../../../platform/store/state.ts'
 import type { FileStore } from '../../../platform/store/types.ts'
 import type { TaskClient } from '../../../platform/tasks/client.ts'
 import { COPY } from '../copy/index.ts'
@@ -20,23 +24,24 @@ import { createVoice } from './voice.ts'
 
 const DEFAULTS = { language: 'en', rate: 1 } as const
 
-type Parts = { store: FileStore; tasks: TaskClient; llm: Llm; speech: Speech; config: Config }
+type Parts = { id: PackageId; store: FileStore; tasks: TaskClient; llm: Llm; speech: Speech; config: Config }
 
 /** One conversation. Sentences are handled strictly one after another. */
-export const createSession = async ({ store, tasks, llm, speech, config }: Parts) => {
-  const [graph, workspace, remembered] = await Promise.all([
-    loadGraph(store), loadWorkspace(store), readJson(store, FILES.preferences, PreferencesSchema),
+export const createSession = async ({ id, store, tasks, llm, speech, config }: Parts) => {
+  const settings = PACKAGES[id]
+  const [listed, graph, workspace, remembered] = await Promise.all([
+    loadLibrary(store), loadGraph(store), loadWorkspace(store), readJson(store, FILES.preferences, PreferencesSchema),
   ])
   let preferences = remembered ?? DEFAULTS
-  const channel = createChannel({ graph, workspace, rate: preferences.rate, questionsLeft: openQuestions(graph, workspace).length })
+  const channel = createChannel({ library: listed, graph, workspace, rate: preferences.rate, questionsLeft: openQuestions(graph, workspace).length })
   const voice = createVoice(speech)
-  const { obey, reread, setActivity } = createCommands(channel, store, tasks, llm, voice, () => {
+  const { obey, reread, restart: forget, refreshQuestions, setActivity } = createCommands({ channel, store, tasks, llm, voice, settings }, () => {
     say(preferences.language, [{ text: COPY[preferences.language].notSaved }])
   })
+  const noticed = new Set<string>()
   const vigil = createVigil(config.AWAKE_MINUTES)
   let queue = Promise.resolve()
 
-  channel.setLibrary(await loadLibrary(store))
   LANGUAGES.forEach((language) => voice.prepare(language, [COPY[language].reading, COPY[language].shallI, COPY[language].cancelled]))
 
   const remember = (language: Language): void => {
@@ -55,7 +60,7 @@ export const createSession = async ({ store, tasks, llm, speech, config }: Parts
     const reflex = findReflex(sentence)
     // A bare "yes" says nothing about which language to answer in when it is English, so keep the current one.
     if (reflex) return { command: reflex.command, language: reflex.language === 'hi' ? 'hi' : preferences.language }
-    const prompt = describeSituation(sentence, { graph: channel.graph(), workspace: channel.state().workspace, state: channel.state(), speaker: config.SPEAKER })
+    const prompt = describeSituation(sentence, { graph: channel.graph(), workspace: channel.state().workspace, state: channel.state(), speaker: settings.speaker })
     return llm.ask({ system: INTERPRET, prompt, schema: InterpretationSchema, effort: 'fast' })
   }
 
@@ -97,22 +102,64 @@ export const createSession = async ({ store, tasks, llm, speech, config }: Parts
     return text
   }
 
-  /** Looks at Box now and then. A replaced document leads to a preview, never to a silent change. */
-  const watch = async (): Promise<void> => {
-    if (channel.hasListeners()) vigil.extend()
-    if (!channel.hasListeners() || channel.state().busy) return
-    const before = channel.library()
+  const refreshLibrary = async (): Promise<void> => {
     const library = await loadLibrary(store)
-    if (JSON.stringify(before) === JSON.stringify(library)) return
+    if (JSON.stringify(channel.library()) === JSON.stringify(library)) return
     channel.setLibrary(library)
-    if (channel.graph().sources.length === 0) return
-    const known = new Set(channel.graph().sources.map((source) => source.sha))
-    for (const file of library.documents.filter(({ sha }) => !known.has(sha))) {
-      await enqueue(async () => {
-        const { language } = preferences
-        say(language, await reread(file.path, file.id, { language, copy: COPY[language] }))
-      })
-    }
+    refreshQuestions()
+  }
+
+  /** Looks at Box now and then. A new document leads to a preview, never to a silent change. */
+  const watch = async (): Promise<void> => {
+    if (!channel.hasListeners()) return
+    vigil.extend()
+    if (channel.state().busy) return
+    await refreshLibrary()
+    const { sources } = channel.graph()
+    const read = new Set([...sources.map(({ sha }) => sha), ...noticed])
+    const arrived = channel.library().documents.filter(({ sha }) => !read.has(sha))
+    if (sources.length === 0 || arrived.length === 0) return
+    arrived.forEach(({ sha }) => noticed.add(sha))
+    await enqueue(async () => {
+      const { language } = preferences
+      say(language, await reread(arrived.map(({ path }) => path), { language, copy: COPY[language] }))
+    })
+  }
+
+  /** Only packages that belong to the person can be changed here. The rest are changed in Box. */
+  const add = async (kind: FileKind, name: string, bytes: Uint8Array): Promise<Refusal | null> => {
+    if (!settings.editable) throw new Error(`${id} cannot be changed.`)
+    const files = channel.library()[kind]
+    const refusal = files.length >= LIMITS.files[kind] && !files.some((file) => file.name === name) ? 'tooMany' : refusalFor(kind, bytes)
+    if (refusal) return refusal
+    await store.write(`${FOLDER_OF[kind]}/${name}`, bytes, MEDIA_TYPES.pdf)
+    await refreshLibrary()
+    return null
+  }
+
+  const remove = async (kind: FileKind, fileId: string): Promise<void> => {
+    const file = channel.library()[kind].find((item) => item.id === fileId)
+    if (!settings.editable || !file) return
+    await store.remove(file.path)
+    await refreshLibrary()
+  }
+
+  /** Back to blank forms that nobody has read yet. The papers themselves stay. */
+  const restart = (): Promise<void> => enqueue(async () => {
+    await forget()
+    await Promise.all([writeJson(store, FILES.graph, EMPTY_GRAPH), writeJson(store, FILES.workspace, EMPTY_WORKSPACE)])
+    noticed.clear()
+    channel.restart(EMPTY_GRAPH, EMPTY_WORKSPACE)
+  })
+
+  const openFile = (kind: FileKind, fileId: string): Promise<Uint8Array | null> => {
+    const file = channel.library()[kind].find((item) => item.id === fileId)
+    return file ? store.read(file.path) : Promise.resolve(null)
+  }
+
+  const summary = async (): Promise<PackageSummary> => {
+    await refreshLibrary()
+    return { id, library: channel.library(), started: channel.graph().sources.length + channel.graph().fields.length > 0 }
   }
 
   /** The browser reports what is on screen, so that "the next one" means something. */
@@ -123,7 +170,7 @@ export const createSession = async ({ store, tasks, llm, speech, config }: Parts
     return line ? voice.speak(line.text, line.language) : null
   }
 
-  return { tell, hear, watch, look, speechFor, listen: channel.listen, library: channel.library }
+  return { tell, hear, watch, look, speechFor, add, remove, restart, openFile, summary, listen: channel.listen }
 }
 
 export type Session = Awaited<ReturnType<typeof createSession>>

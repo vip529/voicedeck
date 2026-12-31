@@ -4,7 +4,8 @@ import type { PageSize, Rect } from '../../shared/contracts/document.ts'
 import { MEDIA_TYPES } from '../../shared/constants/media.ts'
 
 export type TextLine = { page: number; text: string; rect: Rect; size: number }
-export type PdfField = { name: string; page: number; rect: Rect; value: string }
+export type PdfField = { name: string; page: number; rect: Rect; value: string; kind: 'text' | 'signature'; hint: string }
+export type PdfForm = { fields: PdfField[]; leftOut: number }
 
 const TextSchema = z.object({
   blocks: z.array(z.object({
@@ -16,6 +17,7 @@ const TextSchema = z.object({
   })),
 })
 
+const SIGNATURE = 'signature'
 const TEXT_OPTIONS = 'preserve-whitespace'
 
 export const openPdf = (bytes: Uint8Array): mupdf.PDFDocument => {
@@ -30,10 +32,10 @@ export const pagesOf = (document: mupdf.PDFDocument): mupdf.PDFPage[] =>
 export const toRect = ([left, top, right, bottom]: mupdf.Rect): Rect =>
   ({ x: left, y: top, width: right - left, height: bottom - top })
 
-export const readPageSize = (document: mupdf.PDFDocument): PageSize => {
-  const { width, height } = toRect(document.loadPage(0).getBounds())
+export const readPageSizes = (document: mupdf.PDFDocument): PageSize[] => pagesOf(document).map((page) => {
+  const { width, height } = toRect(page.getBounds())
   return { width, height }
-}
+})
 
 export const readLines = (document: mupdf.PDFDocument): TextLine[] =>
   pagesOf(document).flatMap((page, index) => {
@@ -43,8 +45,23 @@ export const readLines = (document: mupdf.PDFDocument): TextLine[] =>
     }))).filter(({ text }) => text !== '')
   })
 
-export const readFields = (document: mupdf.PDFDocument): PdfField[] =>
-  pagesOf(document).flatMap((page, index) =>
-    page.getWidgets().map((widget) => ({
-      name: widget.getName(), page: index, rect: toRect(widget.getRect()), value: widget.getValue(),
-    })))
+const kindOf = (widget: mupdf.PDFWidget): PdfField['kind'] | null => {
+  if (widget.isReadOnly()) return null
+  if (widget.isText()) return 'text'
+  return widget.getFieldType() === SIGNATURE ? 'signature' : null
+}
+
+/** One name can be printed in several places, and PDF readers then keep them equal. It counts as one box. */
+export const readForm = (document: mupdf.PDFDocument): PdfForm => {
+  const widgets = pagesOf(document).flatMap((page, index) => page.getWidgets().map((widget) => ({ widget, page: index, name: widget.getName() })))
+  const fields = new Map<string, PdfField>()
+  const others = new Set<string>()
+  for (const { widget, page, name } of widgets) {
+    const kind = kindOf(widget)
+    if (!kind) others.add(name)
+    else if (!fields.has(name)) fields.set(name, { name, page, kind, rect: toRect(widget.getRect()), value: widget.getValue(), hint: widget.getLabel().trim() })
+  }
+  return { fields: [...fields.values()], leftOut: others.size }
+}
+
+export const readFields = (document: mupdf.PDFDocument): PdfField[] => readForm(document).fields

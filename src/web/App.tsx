@@ -1,126 +1,16 @@
-import { AnimatePresence, motion } from 'motion/react'
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { MANUAL_ATTRIBUTES } from '../shared/constants/domain.ts'
-import type { Library, SessionState, SpokenLine } from '../shared/contracts/session.ts'
-import { Caption } from './components/Caption.tsx'
-import { CompareHeadings } from './components/CompareHeadings.tsx'
-import { Dock, type DockState } from './components/Dock.tsx'
-import { Floor } from './components/Floor.tsx'
-import { FormIndex } from './components/FormIndex.tsx'
-import { MarginNote } from './components/MarginNote.tsx'
-import { PackageLabels } from './components/PackageLabels.tsx'
-import { Ripple } from './components/Ripple.tsx'
-import { Stage } from './components/Stage.tsx'
-import { StartGate } from './components/StartGate.tsx'
-import { TopBar } from './components/TopBar.tsx'
-import { UI } from './copy/en.ts'
-import { FRAME } from './layout/constants.ts'
-import { isCompact, layOut, packageFloor, type Pose } from './layout/poses.ts'
-import { sendText } from './lib/api.ts'
-import { boxesOf } from './lib/boxes.ts'
+import { useMemo } from 'react'
+import { Desk } from './components/Desk.tsx'
+import { StartScreen } from './components/StartScreen.tsx'
+import { createClient } from './lib/api.ts'
+import { ClientContext } from './state/client.ts'
 import { useAudio } from './state/use-audio.ts'
-import { useMicrophone } from './state/use-microphone.ts'
-import { useNames } from './state/use-names.ts'
-import { useScroll } from './state/use-scroll.ts'
-import { useScreen } from './state/use-screen.ts'
-import { useSession } from './state/use-session.ts'
-import { useSpeaker } from './state/use-speaker.ts'
-import { useView } from './state/use-view.ts'
-import { FADE } from './theme/motion.ts'
+import { useOpenPackage } from './state/use-open-package.ts'
 
-const THREAD_START = 36
-const NORMAL_RATE = 1
-const SET_ASIDE = 0.28
-
-/** Paper that has nothing to do with the question on screen steps back. */
-const fadedPaths = ({ forms, documents }: Library, { preview, share, report }: SessionState): Map<string, number> => new Map([
-  ...(preview || report ? documents.map(({ path }) => [path, 0] as const) : []),
-  ...(share ? forms.filter(({ id }) => !share.formIds.includes(id)).map(({ path }) => [path, SET_ASIDE] as const) : []),
-])
-
-const dim = (poses: ReadonlyMap<string, Pose>, faded: ReadonlyMap<string, number>): Map<string, Pose> =>
-  new Map([...poses].map(([path, pose]) => [path, { ...pose, opacity: Math.min(pose.opacity, faded.get(path) ?? 1) }]))
-
-const reportProblem = (error: unknown): void => console.error('That did not reach VoiceDeck:', error)
-const tell = (sentence: string): void => void sendText(sentence).catch(reportProblem)
-
+/** Sound is unlocked once, and stays that way while someone goes back and forth. */
 export const App = () => {
-  const { connected, library, graph, state, lines } = useSession()
-  const screen = useScreen()
-  const [view, show] = useView(state?.view, Boolean(state?.preview ?? state?.share ?? state?.question))
-  const { audio, analyser: microphone, unlock } = useAudio()
-  const [muted, setMuted] = useState(false)
-
-  const onLine = useCallback((line: SpokenLine): void => { if (line.view) show(line.view) }, [show])
-  const speaker = useSpeaker({ lines, rate: state?.rate ?? NORMAL_RATE, enabled: audio !== null, context: audio?.context ?? null, onLine })
-  const { hearing } = useMicrophone({ stream: audio?.stream ?? null, open: !muted && !speaker.speaking, onProblem: reportProblem })
-
-  const names = useNames(library, graph)
-  const boxes = useMemo(() => (graph && state ? boxesOf(graph, state) : []), [graph, state])
-  const focused = view.mode === 'focus' ? boxes.find(({ field }) => field.id === view.fieldId) : undefined
-  const compared = view.mode === 'compare' ? graph?.facts.find(({ id }) => id === view.factId) : undefined
-  const resting = useMemo(
-    () => (library ? layOut({ view, screen, library, target: focused?.field.rect ?? null, candidates: compared?.candidates ?? [] }) : new Map<string, Pose>()),
-    [compared, focused, library, screen, view],
-  )
-  const { poses, scrolled } = useScroll(view, resting)
-  const showAll = useCallback((): void => show({ mode: 'package' }), [show])
-
-  useEffect(() => {
-    const onKey = ({ key }: KeyboardEvent): void => { if (key === 'Escape') showAll() }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [showAll])
-
-  if (!library || !graph || !state) return null
-
-  const status = ((): DockState => {
-    if (speaker.speaking) return speaker.paused ? 'paused' : 'speaking'
-    if (hearing) return 'hearing'
-    if (state.busy) return 'thinking'
-    return muted || !audio?.stream ? 'muted' : 'listening'
-  })()
-  const floor = packageFloor(library.forms.length, screen)
-  const changing = view.mode === 'package' && state.preview !== null
-  const shownPoses = dim(poses, view.mode === 'package' ? fadedPaths(library, state) : new Map())
-  const focusPose = view.mode === 'focus' ? poses.get(library.forms.find(({ id }) => id === view.formId)?.path ?? '') : undefined
-  const waiting = state.busy && !speaker.speaking && state.heard !== null
-  const caption = waiting ? { text: UI.heard(state.heard ?? ''), language: '' } : speaker.line ?? lines.at(-1) ?? { text: UI.opening, language: 'en' }
-  const asking = state.preview !== null || state.share !== null || Boolean(state.question?.suggestion)
-
-  return (
-    <main className="relative h-full overflow-hidden" onClick={({ target, currentTarget }) => { if (target === currentTarget) showAll() }}>
-      <Stage library={library} graph={graph} names={names} boxes={boxes} view={view} poses={shownPoses} scrolled={scrolled} onView={show} />
-      <AnimatePresence>
-        {view.mode === 'package' && <PackageLabels key="labels" library={library} names={names} state={state} boxes={boxes} poses={shownPoses} compact={isCompact(screen)} />}
-        {view.mode === 'focus' && !isCompact(screen) && (
-          <FormIndex key="index" library={library} names={names} state={state} boxes={boxes} openId={view.formId} screen={screen} onView={show} />
-        )}
-        {focused && focusPose && !isCompact(screen) && (
-          <MarginNote key={focused.field.id} box={focused} fact={graph.facts.find(({ id }) => id === focused.field.factId)} pose={focusPose} screen={screen} onView={show} />
-        )}
-        {compared && !MANUAL_ATTRIBUTES.includes(compared.attribute) && <CompareHeadings key={compared.id} fact={compared} screen={screen} />}
-      </AnimatePresence>
-      {changing && (
-        <Ripple boxes={boxes} poses={poses} screen={screen} from={{ x: screen.width / 2, y: floor + THREAD_START }} pathOf={(id) => library.forms.find((form) => form.id === id)?.path} />
-      )}
-      {view.mode === 'package' && <Floor state={state} boxes={boxes} library={library} top={floor} />}
-      <TopBar state={state} boxes={boxes} connected={connected} onBack={view.mode === 'package' ? null : showAll} />
-      <footer className="absolute inset-x-0 bottom-0 z-20 flex flex-col items-center justify-end gap-4 bg-desk px-5 pb-6" style={{ height: FRAME.bottom }}>
-        {view.mode !== 'package' && <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-full h-10 bg-linear-to-t from-desk to-transparent" />}
-        <motion.div key={caption.text} className="flex flex-1 items-center" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={FADE}>
-          <Caption text={caption.text} language={caption.language} quiet={waiting} speaking={speaker.speaking} progress={speaker.progress} />
-        </motion.div>
-        {audio
-          ? (
-              <Dock
-                status={status} analyser={speaker.speaking ? speaker.analyser : microphone} asking={asking} slow={state.rate < NORMAL_RATE}
-                canUndo={state.workspace.undo.length > 0} onTell={tell} onMute={() => setMuted((now) => !now)} onPause={speaker.togglePause}
-                onOverview={showAll}
-              />
-            )
-          : <StartGate onStart={unlock} />}
-      </footer>
-    </main>
-  )
+  const { open, show } = useOpenPackage()
+  const sound = useAudio()
+  const client = useMemo(() => (open ? createClient(open) : null), [open])
+  if (!client) return <StartScreen onOpen={show} />
+  return <ClientContext value={client}><Desk key={open} sound={sound} onLeave={() => show(null)} /></ClientContext>
 }

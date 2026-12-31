@@ -21,7 +21,7 @@ const COMMANDS: Record<string, Interpretation> = {
     language: 'en',
     command: {
       action: 'change',
-      request: { target: { entity: 'father', attribute: 'phone', variant: null }, value: '+91 90000 77123', ...everything, exceptPurposes: ['emergency'] },
+      request: { target: { entity: 'father', attribute: 'phone', variant: null, detail: '' }, value: '+91 90000 77123', ...everything, exceptPurposes: ['emergency'] },
     },
   },
   [SAY.share]: { language: 'en', command: { action: 'share', recipient: 'bus operator', needs: 'pick up and contact details', formIds: ['transport', 'medical'] } },

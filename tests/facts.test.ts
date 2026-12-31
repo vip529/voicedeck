@@ -5,7 +5,7 @@ import { mergeFindings } from '../src/shared/graph/facts.ts'
 
 const evidence = (documentDate: string): Evidence =>
   ({ documentId: documentDate, documentName: documentDate, documentDate, page: 1, rect: { x: 0, y: 0, width: 1, height: 1 }, quote: '' })
-const name = (value: string, date: string) => ({ entity: 'student', attribute: 'fullName', variant: 'none', value, evidence: evidence(date) }) as const
+const name = (value: string, date: string) => ({ entity: 'student', attribute: 'fullName', variant: 'none', detail: '', value, evidence: evidence(date) }) as const
 
 test('a first name on its own does not disagree with the full name', () => {
   const [fact] = mergeFindings([name('Aarav Sharma', '2019-03-25'), name('Aarav', '2026-11-20')])

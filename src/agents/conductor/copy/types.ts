@@ -9,11 +9,12 @@ export type Copy = {
   join: (items: string[]) => string
   something: { one: string; many: string }
   reading: string
-  completed: (filled: number, total: number, byHand: number, questions: number) => string
+  completed: (counts: { filled: number; total: number; byHand: number; leftOut: number; questions: number }) => string
   conflict: (who: string, what: string, count: number, value: string, document: string) => string
   missing: (label: string, form: string) => string
   answered: (count: number) => string
-  allAnswered: (byHand: number) => string
+  /** `skipped` counts the questions that were passed over. */
+  allAnswered: (skipped: number, byHand: number) => string
   preview: (counts: Counts) => string
   keptPurpose: (count: number) => string
   keptVariant: (count: number) => string
@@ -22,6 +23,7 @@ export type Copy = {
   shallI: string
   alreadySo: string
   leftAlone: string
+  skipped: string
   changed: (count: number) => string
   notSaved: string
   undone: (count: number) => string
@@ -30,9 +32,10 @@ export type Copy = {
   nothingToRedo: string
   cancelled: string
   nothingPending: string
-  arrived: (document: string, counts: Counts) => string
+  arrived: (documents: string[], counts: Counts) => string
   showing: (what: string) => string
-  signature: (who: string) => string
+  /** `null` means the person who is speaking. */
+  signature: (who: string | null) => string
   evidence: (count: number) => string
   overview: string
   remaining: (questions: number, byHand: number, forms: number) => string

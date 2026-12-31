@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { SpokenLine } from '../../shared/contracts/session.ts'
-import { speechUrl } from '../lib/api.ts'
+import { useClient } from './client.ts'
 
 type Options = { lines: SpokenLine[]; rate: number; enabled: boolean; context: AudioContext | null; onLine: (line: SpokenLine) => void }
 
@@ -10,6 +10,7 @@ const PAUSE_BETWEEN_MS = 160
 
 /** Plays sentences one after another. The caption and the camera follow the sentence that is heard. */
 export const useSpeaker = ({ lines, rate, enabled, context, onLine }: Options) => {
+  const { speechUrl } = useClient()
   const [line, setLine] = useState<SpokenLine | null>(null)
   const [speaking, setSpeaking] = useState(false)
   const [paused, setPaused] = useState(false)
@@ -74,7 +75,7 @@ export const useSpeaker = ({ lines, rate, enabled, context, onLine }: Options) =
       audio.pause()
       setSpeaking(false)
     }
-  }, [audio, enabled, lines])
+  }, [audio, enabled, lines, speechUrl])
 
   const togglePause = useCallback((): void => {
     if (audio.paused) void audio.play()

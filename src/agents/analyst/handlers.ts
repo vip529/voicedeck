@@ -11,9 +11,10 @@ import { createId } from '../../platform/tasks/names.ts'
 import type { Handlers, Report } from '../../platform/tasks/worker.ts'
 import { describeShare, PLAN_SHARE, ShareReadingSchema } from './prompts/plan-share.ts'
 import { readForm } from './read/form.ts'
+import { matchGaps } from './read/match.ts'
 import { readSource } from './read/source.ts'
 
-export const createAnalyst = (store: FileStore, llm: Llm): Handlers<'analyst'> => {
+export const createAnalyst = (store: FileStore, llm: Llm, about: string): Handlers<'analyst'> => {
   const load = async (file: StoredFile): Promise<Uint8Array> => {
     const bytes = await store.read(file.path)
     if (!bytes) throw new Error(`${file.path} is missing.`)
@@ -29,7 +30,7 @@ export const createAnalyst = (store: FileStore, llm: Llm): Handlers<'analyst'> =
       const old = known.sources.find((source) => source.path === file.path && source.sha === file.sha)
       const read = old
         ? { source: old, findings: findingsOf(known.facts).filter(({ evidence }) => evidence.documentId === old.id) }
-        : await readSource(llm, file, await load(file))
+        : await readSource(llm, about, file, await load(file))
       report({ kind: 'sourceRead', id: read.source.id })
       return read
     }))
@@ -37,16 +38,16 @@ export const createAnalyst = (store: FileStore, llm: Llm): Handlers<'analyst'> =
       const old = known.forms.find((form) => form.path === file.path && form.sha === file.sha)
       const read = old
         ? { form: old, fields: known.fields.filter((field) => field.formId === old.id) }
-        : await readForm(llm, file, await load(file))
+        : await readForm(llm, about, file, await load(file))
       report({ kind: 'formRead', id: read.form.id })
       return read
     }))
-    const graph: Graph = {
+    const graph = await matchGaps(llm, about, {
       sources: sources.map(({ source }) => source),
       forms: forms.map(({ form }) => form),
       facts: mergeFindings(sources.flatMap(({ findings }) => findings)),
       fields: forms.flatMap(({ fields }) => fields),
-    }
+    })
     await writeJson(store, FILES.graph, graph)
     return graph
   }
@@ -58,17 +59,17 @@ export const createAnalyst = (store: FileStore, llm: Llm): Handlers<'analyst'> =
       const [graph, workspace] = await Promise.all([refresh(report), loadWorkspace(store)])
       return { changeSet: planCompletion(createId(), graph, workspace), questions: openQuestions(graph, workspace) }
     },
-    reread: async ({ path }, report) => {
+    reread: async ({ paths }, report) => {
       const [before, workspace] = await loadBoth()
       const graph = await refresh(report)
-      const documentId = graph.sources.find((source) => source.path === path)?.id
+      const documentIds = graph.sources.filter((source) => paths.includes(source.path)).map(({ id }) => id)
       const known = new Map(before.facts.map((fact) => [fact.id, fact]))
       const news = graph.facts.flatMap((fact) => fact.candidates
-        .filter(({ value, evidence }) => evidence.some((item) => item.documentId === documentId)
+        .filter(({ value, evidence }) => evidence.some((item) => documentIds.includes(item.documentId))
           && !known.get(fact.id)?.candidates.some((old) => old.value === value))
         .map(({ value }) => ({ fact, value })))
-      const plans = news.map(({ fact: { entity, attribute, variant }, value }) => planChange(createId(), graph, workspace, {
-        target: { entity, attribute, variant }, value, exceptPurposes: [], exceptEntities: [], exceptForms: [], onlyForms: [], everyVariant: false,
+      const plans = news.map(({ fact: { entity, attribute, variant, detail }, value }) => planChange(createId(), graph, workspace, {
+        target: { entity, attribute, variant, detail }, value, exceptPurposes: [], exceptEntities: [], exceptForms: [], onlyForms: [], everyVariant: false,
       }))
       return {
         changeSet: {

@@ -1,4 +1,5 @@
 import { type Command, describeSituation, INTERPRET, InterpretationSchema } from '../src/agents/conductor/prompts/command.ts'
+import { PACKAGES } from '../src/shared/constants/packages.ts'
 import { readConfig } from '../src/platform/config.ts'
 import { createLlm } from '../src/platform/llm/index.ts'
 import { type Seen, startConversation } from './support/conversation.ts'
@@ -45,7 +46,7 @@ const run = async (situation: Seen, checks: readonly Check[]): Promise<string[]>
   const wrong: string[] = []
   for (let from = 0; from < checks.length; from += TOGETHER) {
     await Promise.all(checks.slice(from, from + TOGETHER).map(async ([sentence, expected]) => {
-      const prompt = describeSituation(sentence, { graph, workspace: state.workspace, state, speaker: config.SPEAKER })
+      const prompt = describeSituation(sentence, { graph, workspace: state.workspace, state, speaker: PACKAGES.school.speaker })
       const { command } = await llm.ask({ system: INTERPRET, prompt, schema: InterpretationSchema, effort: 'fast' })
       if (!expected(command)) wrong.push(`"${sentence}" became ${JSON.stringify(command)}`)
     }))

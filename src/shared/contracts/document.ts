@@ -25,7 +25,10 @@ export const EvidenceSchema = z.object({
 
 export const CandidateSchema = z.object({ value: z.string(), evidence: z.array(EvidenceSchema) })
 
-export const FactKeySchema = z.object({ entity: EntitySchema, attribute: AttributeSchema, variant: VariantSchema })
+/** Tells apart what the shared list has no word for, and several people of one kind, such as reference 1 and 2. */
+export const DetailSchema = z.string().default('')
+
+export const FactKeySchema = z.object({ entity: EntitySchema, attribute: AttributeSchema, variant: VariantSchema, detail: DetailSchema })
 
 /** One real-world piece of information, however many documents mention it. */
 export const FactSchema = FactKeySchema.extend({
@@ -51,7 +54,9 @@ export const FormSchema = z.object({
   title: z.string(),
   path: z.string(),
   sha: z.string(),
-  page: PageSizeSchema,
+  pages: z.array(PageSizeSchema),
+  /** Tick boxes, lists and the like, which VoiceDeck does not fill in. */
+  leftOut: z.number().int(),
 })
 
 export const SourceSchema = z.object({
@@ -60,7 +65,7 @@ export const SourceSchema = z.object({
   path: z.string(),
   sha: z.string(),
   date: z.string().nullable(),
-  page: PageSizeSchema,
+  pages: z.array(PageSizeSchema),
 })
 
 /** What the documents say and what the forms ask. Written only by the Analyst. */

@@ -1,6 +1,16 @@
 import type { FactKey } from '../contracts/document.ts'
 
-export const factId = ({ entity, attribute, variant }: FactKey): string => [entity, attribute, variant].join('.')
+const NUMBER = /^\d+$/
+const FIRST = '1'
+
+/** Models write the same detail in slightly different ways. For known attributes only a number means anything. */
+export const detailOf = ({ attribute, detail }: Pick<FactKey, 'attribute' | 'detail'>): string => {
+  const plain = detail.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '')
+  if (attribute === 'other') return plain
+  return NUMBER.test(plain) && plain !== FIRST ? plain : ''
+}
+
+export const factId = (key: FactKey): string => [key.entity, key.attribute, key.variant, detailOf(key)].filter((part) => part !== '').join('.')
 
 /** Two spellings of one value should not look like a conflict. */
 export const normalise = (value: string): string => {

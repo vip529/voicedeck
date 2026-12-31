@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import type { MicVAD } from '@ricky0123/vad-web'
 import { VOICE_ASSETS } from '../../shared/constants/api.ts'
-import { sendAudio } from '../lib/api.ts'
 import { toWav } from '../lib/wav.ts'
+import { useClient } from './client.ts'
 
 const SAMPLE_RATE = 16_000
 /** Long enough to survive a breath in the middle of a phone number. */
@@ -12,6 +12,7 @@ type Options = { stream: MediaStream | null; open: boolean; onProblem: (error: u
 
 /** Notices by itself when someone starts and stops talking. Nothing is recorded or sent in between. */
 export const useMicrophone = ({ stream, open, onProblem }: Options): { hearing: boolean } => {
+  const { sendAudio } = useClient()
   const [detector, setDetector] = useState<MicVAD | null>(null)
   const [hearing, setHearing] = useState(false)
   const report = useRef(onProblem)
@@ -43,7 +44,7 @@ export const useMicrophone = ({ stream, open, onProblem }: Options): { hearing: 
       void created?.destroy()
       setDetector(null)
     }
-  }, [stream])
+  }, [sendAudio, stream])
 
   useEffect(() => {
     if (!detector) return

@@ -1,3 +1,4 @@
+import type { PackageId } from '../../shared/constants/packages.ts'
 import { FOLDERS } from '../../shared/constants/paths.ts'
 import {
   type KindsFor, type Progress, type Result, ResultSchema, type TaskInput, type TaskOutput, TASKS, TaskSchema, type WorkerName,
@@ -14,14 +15,12 @@ export type Handlers<W extends WorkerName> = {
 }
 type AnyHandler = (input: unknown, report: Report) => Promise<unknown>
 
-export const createWorker = <W extends WorkerName>(agent: W, handlers: Handlers<W>, store: FileStore, config: Config) => {
+export const createWorker = <W extends WorkerName>(agent: W, packages: Record<PackageId, Handlers<W>>, store: FileStore, config: Config) => {
   const finished = new Set<string>()
   const vigil = createVigil(config.AWAKE_MINUTES)
   let running: Promise<void> | null = null
   let again = false
   let timer: NodeJS.Timeout | undefined
-
-  const isKnown = (kind: string): kind is Extract<KindsFor<W>, string> => Object.hasOwn(handlers, kind)
 
   const perform = async (id: string): Promise<void> => {
     const task = await readJson(store, taskPath(id, agent), TaskSchema)
@@ -40,6 +39,8 @@ export const createWorker = <W extends WorkerName>(agent: W, handlers: Handlers<
     }
     const started = Date.now()
     try {
+      const handlers = packages[task.packageId]
+      const isKnown = (kind: string): kind is Extract<KindsFor<W>, string> => Object.hasOwn(handlers, kind)
       if (!isKnown(task.kind)) throw new Error(`${agent} cannot do "${task.kind}".`)
       const handler = handlers[task.kind] as AnyHandler
       const output = await handler(TASKS[task.kind].input.parse(task.input), report)

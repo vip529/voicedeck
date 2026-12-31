@@ -11,7 +11,7 @@ import { createWorld, putSource, quiet } from './support/world.ts'
 const NEW_PHONE = '+91 90000 73355'
 
 const phoneChange: ChangeRequest = {
-  target: { entity: 'father', attribute: 'phone', variant: null }, value: NEW_PHONE,
+  target: { entity: 'father', attribute: 'phone', variant: null, detail: '' }, value: NEW_PHONE,
   exceptPurposes: ['emergency'], exceptEntities: [], exceptForms: [], onlyForms: [], everyVariant: false,
 }
 
@@ -73,7 +73,7 @@ describe('one package of paperwork', async () => {
 
   it('protects the permanent address unless told otherwise', async () => {
     const request: ChangeRequest = {
-      ...phoneChange, target: { entity: 'household', attribute: 'address', variant: null }, value: '1 New Street', exceptPurposes: [],
+      ...phoneChange, target: { entity: 'household', attribute: 'address', variant: null, detail: '' }, value: '1 New Street', exceptPurposes: [],
     }
     const { graph, workspace } = await state()
     const careful = planChange('careful', graph, workspace, request)
@@ -85,7 +85,7 @@ describe('one package of paperwork', async () => {
   it('notices a replaced document and spares a finished form', async () => {
     await editor.finalise({ formId: 'transport', final: true }, quiet)
     await putSource(store, UPDATED_ADDRESS_PROOF)
-    const { changeSet } = await analyst.reread({ path: 'documents/electricity-bill.pdf' }, quiet)
+    const { changeSet } = await analyst.reread({ paths: ['documents/electricity-bill.pdf'] }, quiet)
     assert.match(changeSet.value ?? '', /Indiranagar/)
     assert.equal(changeSet.changes.length, 3)
     assert.deepEqual(changeSet.kept.map((field) => field.reason).sort(), ['final', 'variant', 'variant'])

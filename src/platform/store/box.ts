@@ -106,20 +106,32 @@ export const createBoxStore = async (base: string, rootName: string): Promise<Fi
     return bytes
   }
 
+  const isGone = (error: unknown): boolean => error instanceof HttpError && error.status === STATUS.notFound
+
+  const read = async (path: string): Promise<Uint8Array | null> => {
+    const remembered = fileIds.has(path)
+    const id = await fileId(path)
+    if (!id) return null
+    try {
+      return await download(path, id)
+    } catch (error) {
+      if (!isGone(error)) throw error
+      fileIds.delete(path)
+      contents.delete(path)
+      // It may have been removed and added again under the same name, which gives it a new id.
+      return remembered ? read(path) : null
+    }
+  }
+
   return {
     list,
-    read: async (path) => {
+    read,
+    remove: async (path) => {
       const id = await fileId(path)
-      if (!id) return null
-      try {
-        return await download(path, id)
-      } catch (error) {
-        if (error instanceof HttpError && error.status === STATUS.notFound) {
-          fileIds.delete(path)
-          return null
-        }
-        throw error
-      }
+      if (!id) return
+      await request(`${base}${API}/files/${id}`, { method: 'DELETE' }).catch((error: unknown) => { if (!isGone(error)) throw error })
+      fileIds.delete(path)
+      contents.delete(path)
     },
     write: async (path, bytes, type) => {
       const known = fileIds.get(path)

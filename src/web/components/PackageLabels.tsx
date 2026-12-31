@@ -5,11 +5,12 @@ import { PACKAGE, PAPER } from '../layout/constants.ts'
 import type { Pose } from '../layout/poses.ts'
 import type { Box } from '../lib/boxes.ts'
 import { FADE } from '../theme/motion.ts'
+import { paperOf, type Papers } from '../state/use-papers.ts'
 import { FormProgress } from './FormProgress.tsx'
 
 type Props = {
   library: Library
-  names: ReadonlyMap<string, string>
+  papers: Papers
   state: SessionState
   boxes: readonly Box[]
   poses: ReadonlyMap<string, Pose>
@@ -21,9 +22,10 @@ const BADGE = 20
 const TRAY_LABEL = { width: PACKAGE.trayWidth + PACKAGE.trayPaperGap - 8, drop: 8 } as const
 
 /** The name of every paper on the desk, and how far along each form is. */
-export const PackageLabels = ({ library, names, state, boxes, poses, compact }: Props) => (
+export const PackageLabels = ({ library, papers, state, boxes, poses, compact }: Props) => (
   <>
-    {library.forms.map(({ id, path }) => {
+    {library.forms.map((form) => {
+      const { id, path } = form
       const pose = poses.get(path)
       return pose && (
         <motion.div
@@ -31,12 +33,13 @@ export const PackageLabels = ({ library, names, state, boxes, poses, compact }: 
           className="pointer-events-none absolute flex items-end justify-between gap-3 pb-2"
           style={{ left: pose.x, top: pose.y - HEADING, width: PAPER.width * pose.scale, height: HEADING }}
         >
-          <span className={compact ? 'line-clamp-2 text-xs leading-tight font-medium' : 'truncate text-body font-semibold'}>{names.get(path)}</span>
+          <span className={compact ? 'line-clamp-2 text-xs leading-tight font-medium' : 'truncate text-body font-semibold'}>{paperOf(papers, form).name}</span>
           {!compact && <FormProgress brief boxes={boxes.filter((box) => box.field.formId === id)} final={state.workspace.status[id] === 'final'} />}
         </motion.div>
       )
     })}
-    {!compact && library.documents.map(({ path }) => {
+    {!compact && library.documents.map((file) => {
+      const { path } = file
       const pose = poses.get(path)
       return pose && (
         <motion.p
@@ -44,7 +47,7 @@ export const PackageLabels = ({ library, names, state, boxes, poses, compact }: 
           className="pointer-events-none absolute line-clamp-2 text-center text-xs leading-tight text-balance text-quiet"
           style={{ left: pose.x + (PAPER.width * pose.scale - TRAY_LABEL.width) / 2, top: pose.y + PAPER.height * pose.scale + TRAY_LABEL.drop, width: TRAY_LABEL.width }}
         >
-          {names.get(path)}
+          {paperOf(papers, file).name}
         </motion.p>
       )
     })}

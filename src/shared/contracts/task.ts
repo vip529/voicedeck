@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { PACKAGE_IDS } from '../constants/packages.ts'
 import { ChangeSetSchema, QuestionSchema } from './change.ts'
 import { WorkspaceSchema } from './document.ts'
 import { PrivacyReportSchema, SharePlanSchema } from './share.ts'
@@ -10,7 +11,7 @@ const Written = z.object({ workspace: WorkspaceSchema, changeSet: ChangeSetSchem
 /** Every job one agent can leave for another in Box, with its input and its output. */
 export const TASKS = {
   complete: { agent: 'analyst', input: Empty, output: Proposal },
-  reread: { agent: 'analyst', input: z.object({ path: z.string() }), output: Proposal },
+  reread: { agent: 'analyst', input: z.object({ paths: z.array(z.string()) }), output: Proposal },
   planShare: {
     agent: 'analyst', input: z.object({ recipient: z.string(), needs: z.string(), formIds: z.array(z.string()) }), output: SharePlanSchema,
   },
@@ -27,7 +28,7 @@ export type TaskOutput<K extends TaskKind> = z.infer<(typeof TASKS)[K]['output']
 export type WorkerName = (typeof TASKS)[TaskKind]['agent']
 export type KindsFor<W extends WorkerName> = { [K in TaskKind]: (typeof TASKS)[K]['agent'] extends W ? K : never }[TaskKind]
 
-export const TaskSchema = z.object({ id: z.string(), kind: z.string(), createdAt: z.string(), input: z.unknown() })
+export const TaskSchema = z.object({ id: z.string(), packageId: z.enum(PACKAGE_IDS), kind: z.string(), createdAt: z.string(), input: z.unknown() })
 
 export const PROGRESS_KINDS = ['sourceRead', 'formRead', 'formWritten'] as const
 

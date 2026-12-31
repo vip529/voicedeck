@@ -41,5 +41,5 @@ const ANSWERS = new Map<string, (prompt: string) => unknown>([
 
 /** Answers like a model that is always right, so tests check our code and not the model. */
 export const gradedLlm: Llm = {
-  ask: async ({ system, prompt, schema }) => schema.parse(ANSWERS.get(system)?.(prompt)),
+  ask: async ({ system, prompt, schema }) => schema.parse([...ANSWERS].find(([opening]) => system.startsWith(opening))?.[1](prompt)),
 }

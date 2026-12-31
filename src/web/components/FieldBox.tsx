@@ -7,6 +7,17 @@ type Props = { box: Box; order: number; focused: boolean; onSelect: (() => void)
 
 /** Forms leave a little room between the printed edge and the first letter. */
 const BLEED = 8
+
+/** Small boxes, long values and boxes with several lines all have to stay readable. */
+const LETTER = { size: 11.5, least: 6.5, ofHeight: 0.78, width: 0.52, padding: 18 } as const
+const SEVERAL_LINES = 34
+
+const letterSize = (text: string, width: number, height: number): number => {
+  if (height >= SEVERAL_LINES) return LETTER.size
+  const byWidth = (width - LETTER.padding) / (text.length * LETTER.width)
+  return Math.max(Math.min(LETTER.size, height * LETTER.ofHeight, byWidth), LETTER.least)
+}
+
 const CLEAR = 'rgba(255,255,255,0)'
 
 const STATE_STYLE: Record<Box['state'], string> = {
@@ -47,13 +58,13 @@ export const FieldBox = ({ box, order, focused, onSelect }: Props) => {
         event.stopPropagation()
         onSelect()
       }}
-      className={`absolute flex items-center overflow-hidden rounded-[2px] text-left text-[11.5px] leading-none font-medium whitespace-nowrap transition-[box-shadow,background-color] duration-300 ${mark.kind === 'plain' ? STATE_STYLE[state] : MARK_STYLE[mark.kind]} ${focused ? 'ring-2 ring-active' : ''} ${onSelect ? '' : 'pointer-events-none'}`}
-      style={{ left: x - BLEED, top: y, width: width + BLEED, height }}
+      className={`absolute flex items-center overflow-hidden rounded-[2px] text-left font-medium transition-[box-shadow,background-color] duration-300 ${mark.kind === 'plain' ? STATE_STYLE[state] : MARK_STYLE[mark.kind]} ${focused ? 'ring-2 ring-active' : ''} ${onSelect ? '' : 'pointer-events-none'}`}
+      style={{ left: x - BLEED, top: y, width: width + BLEED, height, fontSize: letterSize(text, width + BLEED, height) }}
     >
       {text && (
         <motion.span
           key={text}
-          className={`flex h-full w-full items-center px-[9px] ${state === 'manual' ? 'text-[9.5px] font-normal' : ''}`}
+          className={`flex h-full w-full px-[9px] ${height >= SEVERAL_LINES ? 'py-1.5 leading-tight' : 'items-center leading-none whitespace-nowrap'} ${state === 'manual' ? 'text-[9.5px] font-normal' : ''}`}
           initial={{ opacity: 0, backgroundColor: mark.kind === 'changing' ? CLEAR : 'var(--activeWash)' }}
           animate={{ opacity: 1, backgroundColor: CLEAR }}
           transition={{ opacity: { ...FADE, delay }, backgroundColor: { duration: 1.4, delay: delay + 0.25 } }}

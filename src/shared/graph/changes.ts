@@ -1,7 +1,7 @@
 import type { ChangeRequest, ChangeSet, FieldChange, KeptField } from '../contracts/change.ts'
 import type { Field, FieldValue, Graph, Variant, Workspace } from '../contracts/document.ts'
 import { MANUAL_ATTRIBUTES } from '../constants/domain.ts'
-import { factId, sameValue } from '../utils/facts.ts'
+import { detailOf, factId, sameValue } from '../utils/facts.ts'
 import { settledValue } from './facts.ts'
 
 export const BLANK: FieldValue = { value: '', state: 'empty' }
@@ -49,7 +49,7 @@ const chooseVariant = (related: readonly Field[], asked: Variant | null): Varian
 /** "Change it everywhere, except ...": finds every related field and says why each one changes or stays. */
 export const planChange = (id: string, graph: Graph, workspace: Workspace, request: ChangeRequest): ChangeSet => {
   const { target, value } = request
-  const sameAttribute = graph.fields.filter((field) => field.attribute === target.attribute)
+  const sameAttribute = graph.fields.filter((field) => field.attribute === target.attribute && detailOf(field) === detailOf(target))
   const related = sameAttribute.filter((field) => field.entity === target.entity)
   const variant = chooseVariant(related, target.variant)
 

@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { mkdir, readdir, readFile, rename, writeFile } from 'node:fs/promises'
+import { mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import type { FileStore, StoredFile } from './types.ts'
 
@@ -35,6 +35,7 @@ export const createDiskStore = (root: string): FileStore => ({
       throw error
     }
   },
+  remove: (path) => rm(join(root, path), { force: true }),
   write: async (path, bytes) => {
     const target = join(root, path)
     await mkdir(dirname(target), { recursive: true })

@@ -48,7 +48,9 @@ export const describeQuestion = (language: Language, graph: Graph, question: Que
   if (question.kind === 'missing' || !field || !newest) return copy.missing(field?.label ?? '', formTitle(graph, field?.formId))
   const { many } = copy.attribute[field.attribute] ?? copy.something
   const value = spokenValue(newest.value, field.attribute, language)
-  return copy.conflict(copy.entity[field.entity], many, question.candidates.length, value, newest.evidence[0]?.documentName ?? '')
+  // What is not on the shared list has no name of its own, so the words on the form are used.
+  const who = field.attribute === 'other' || field.entity === 'other' ? field.label : copy.entity[field.entity]
+  return copy.conflict(who, many, question.candidates.length, value, newest.evidence[0]?.documentName ?? '')
 }
 
 /** "Phone of guardian (father)" is said as "phone of guardian". */

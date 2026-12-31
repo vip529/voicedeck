@@ -1,9 +1,11 @@
 import { API, GUARD_HEADER } from '../src/shared/constants/api.ts'
+import { PACKAGE_IDS } from '../src/shared/constants/packages.ts'
 import { MEDIA_TYPES } from '../src/shared/constants/media.ts'
 import { ServerEventSchema, type SessionState } from '../src/shared/contracts/session.ts'
 
 /** Says each argument to a running Conductor and prints what comes back, and how long it took. */
 const SERVER = process.env.CONDUCTOR_URL ?? 'http://localhost:8080'
+const addresses = API.of(PACKAGE_IDS.find((id) => id === process.env.PACKAGE) ?? 'school')
 const PATIENCE_MS = 90_000
 const SETTLE_MS = 1_200
 
@@ -17,7 +19,7 @@ const receive = (data: string): void => {
   if (event.type === 'say') {
     event.lines.forEach(({ language, text, view }) => log(`[${language}] ${text}`, view?.mode === 'focus' ? view.fieldId : view?.mode ?? ''))
     const [first] = event.lines
-    if (first) void fetch(`${SERVER}${API.speech}/${first.id}`).then((response) => log(`sound ready, ${response.status}`))
+    if (first) void fetch(`${SERVER}${addresses.speech}/${first.id}`).then((response) => log(`sound ready, ${response.status}`))
   }
   if (event.type !== 'state') return
   const before = state
@@ -28,7 +30,7 @@ const receive = (data: string): void => {
 }
 
 const follow = async (): Promise<void> => {
-  const reader = (await fetch(SERVER + API.events)).body?.pipeThrough(new TextDecoderStream()).getReader()
+  const reader = (await fetch(SERVER + addresses.events)).body?.pipeThrough(new TextDecoderStream()).getReader()
   let rest = ''
   for (;;) {
     const { value, done } = (await reader?.read()) ?? { done: true, value: '' }
@@ -47,7 +49,7 @@ for (const text of process.argv.slice(2)) {
   since = Date.now()
   console.log(`> ${text}`)
   const answered = new Promise<void>((resolve) => { finished = resolve })
-  await fetch(SERVER + API.type, {
+  await fetch(SERVER + addresses.type, {
     method: 'POST', body: JSON.stringify({ text }), headers: { 'content-type': MEDIA_TYPES.json, [GUARD_HEADER.name]: GUARD_HEADER.value },
   })
   await Promise.race([answered, wait(PATIENCE_MS)])

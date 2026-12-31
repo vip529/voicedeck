@@ -3,6 +3,7 @@ import type { AgentName } from '../../platform/config.ts'
 import type { KeptField } from '../../shared/contracts/change.ts'
 import type { Purpose } from '../../shared/contracts/document.ts'
 import type { PrivacyCheck } from '../../shared/contracts/share.ts'
+import { type FileKind, LIMITS, type Refusal } from '../../shared/constants/uploads.ts'
 import type { FormStatus } from '../lib/types.ts'
 
 const plural = (count: number, one: string, many = `${one}s`): string => `${count} ${count === 1 ? one : many}`
@@ -12,6 +13,37 @@ export const UI = {
   name: 'VoiceDeck',
   saved: 'Saved in Box',
   allForms: 'All forms',
+  changePapers: 'Change papers',
+  home: {
+    title: 'Put your papers on the desk.',
+    about: 'Add the forms you have to fill, and the documents that already hold your details. Then you only talk.',
+    open: 'Fill these forms',
+    needsForm: 'Add at least one form to begin.',
+  },
+  zones: {
+    forms: { title: 'Forms to fill', hint: 'PDFs with boxes you can type in' },
+    documents: { title: 'Documents to read from', hint: 'Bills, letters, contracts, anything with your details' },
+  } satisfies Record<FileKind, { title: string; hint: string }>,
+  add: (where: string) => `Add PDFs to ${where}`,
+  addShort: 'Add PDFs',
+  adding: 'Adding',
+  remove: (name: string) => `Remove ${name}`,
+  refusals: {
+    notPdf: 'this is not a PDF.',
+    locked: 'this PDF has a password. Save a copy without one.',
+    noBoxes: 'this PDF has no boxes to type in, so there is nothing I can fill.',
+    noText: 'this is a photo or a scan. I can only read PDFs with real text.',
+    tooLarge: `this file is larger than ${LIMITS.bytes / 1024 / 1024} MB.`,
+    tooManyPages: `this has more than ${LIMITS.pages} pages.`,
+    tooMany: `there is room for ${LIMITS.files.forms} forms and ${LIMITS.files.documents} documents.`,
+    failed: 'this did not reach Box. Please try again.',
+  } satisfies Record<Refusal | 'failed', string>,
+  sample: {
+    title: 'Or try the school sample',
+    about: (forms: number, documents: number) => `${plural(forms, 'school form')} and ${plural(documents, 'document')} from an invented family.`,
+    open: 'Open the sample',
+  },
+  startOver: { offer: 'Start over', question: 'Clear every answer?', yes: 'Yes, clear them', no: 'No, keep them', clearing: 'Clearing' },
   offline: 'Reconnecting',
   agents: { conductor: 'Conductor', analyst: 'Analyst', editor: 'Editor' } satisfies Record<AgentName, string>,
   activity: {

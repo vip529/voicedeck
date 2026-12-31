@@ -12,6 +12,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "evaluate:reading": "node tests/evaluate-reading.ts",
+    "evaluate:rental": "node tests/evaluate-rental.ts",
     "evaluate:commands": "node tests/evaluate-commands.ts",
     "test": "node --test \"tests/**/*.test.ts\""
   },

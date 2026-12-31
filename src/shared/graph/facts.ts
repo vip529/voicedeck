@@ -1,9 +1,9 @@
-import type { Candidate, Evidence, Fact, Graph, Workspace } from '../contracts/document.ts'
+import type { Candidate, Evidence, Fact, FactKey, Graph, Workspace } from '../contracts/document.ts'
 import type { Question } from '../contracts/change.ts'
 import { MANUAL_ATTRIBUTES } from '../constants/domain.ts'
 import { factId, isPartOfName, sameValue } from '../utils/facts.ts'
 
-export type Finding = Pick<Fact, 'entity' | 'attribute' | 'variant'> & { value: string; evidence: Evidence }
+export type Finding = FactKey & { value: string; evidence: Evidence }
 
 const newestDate = (candidate: Candidate): string =>
   candidate.evidence.map((item) => item.documentDate ?? '').sort().at(-1) ?? ''
@@ -22,9 +22,9 @@ const foldShortNames = (fact: Fact): Fact => {
 
 export const mergeFindings = (findings: readonly Finding[]): Fact[] => {
   const facts = new Map<string, Fact>()
-  for (const { entity, attribute, variant, value, evidence } of findings) {
-    const id = factId({ entity, attribute, variant })
-    const fact: Fact = facts.get(id) ?? { id, entity, attribute, variant, candidates: [] }
+  for (const { value, evidence, ...key } of findings) {
+    const id = factId(key)
+    const fact: Fact = facts.get(id) ?? { id, ...key, candidates: [] }
     const match = fact.candidates.find((candidate) => sameValue(candidate.value, value))
     if (match) match.evidence.push(evidence)
     else fact.candidates.push({ value, evidence: [evidence] })
@@ -35,8 +35,8 @@ export const mergeFindings = (findings: readonly Finding[]): Fact[] => {
 }
 
 export const findingsOf = (facts: readonly Fact[]): Finding[] =>
-  facts.flatMap(({ entity, attribute, variant, candidates }) =>
-    candidates.flatMap(({ value, evidence }) => evidence.map((item) => ({ entity, attribute, variant, value, evidence: item }))))
+  facts.flatMap(({ entity, attribute, variant, detail, candidates }) =>
+    candidates.flatMap(({ value, evidence }) => evidence.map((item) => ({ entity, attribute, variant, detail, value, evidence: item }))))
 
 /** The agreed value: what the user decided, or the only value the documents give. */
 export const settledValue = (fact: Fact | undefined, id: string, workspace: Workspace): string | null => {
@@ -59,4 +59,20 @@ export const openQuestions = (graph: Graph, workspace: Workspace): Question[] =>
     questions.set(field.factId, question)
   }
   return [...questions.values()].sort((a, b) => a.kind.localeCompare(b.kind))
+}
+
+type Listed = readonly { path: string; sha: string }[]
+
+/** Leaves out what belongs to a file that is gone. A replaced form is a different form, but a replaced document counts until it is read again. */
+export const onlyPresent = (graph: Graph, library: { forms: Listed; documents: Listed }): Graph => {
+  const forms = graph.forms.filter((form) => library.forms.some(({ path, sha }) => path === form.path && sha === form.sha))
+  const sources = graph.sources.filter((source) => library.documents.some(({ path }) => path === source.path))
+  if (forms.length === graph.forms.length && sources.length === graph.sources.length) return graph
+  const formIds = new Set(forms.map(({ id }) => id))
+  const sourceIds = new Set(sources.map(({ id }) => id))
+  return {
+    forms, sources,
+    fields: graph.fields.filter(({ formId }) => formIds.has(formId)),
+    facts: mergeFindings(findingsOf(graph.facts).filter(({ evidence }) => sourceIds.has(evidence.documentId))),
+  }
 }
