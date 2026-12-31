@@ -28,7 +28,7 @@ export const Caption = ({ text, language, quiet, speaking, progress }: Props) =>
   }, [progress, speaking, text])
 
   return (
-    <p ref={holder} lang={language} aria-live="polite" className={`max-w-[54rem] text-center text-speech font-medium tracking-[-0.005em] text-balance ${quiet ? 'text-quiet' : ''}`}>
+    <p ref={holder} lang={language} aria-live="polite" className={`max-w-[54rem] text-center text-lead font-medium md:text-speech tracking-[-0.005em] text-balance ${quiet ? 'text-quiet' : ''}`}>
       {words.map((word, index) => <span key={`${index}-${word}`} className="transition-opacity duration-150">{word} </span>)}
     </p>
   )

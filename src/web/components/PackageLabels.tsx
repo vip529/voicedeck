@@ -30,7 +30,7 @@ export const PackageLabels = ({ library, graph, state, boxes, poses }: Props) =>
         >
           <span className="truncate font-medium">{graph.forms.find((form) => form.id === id)?.title ?? readable(id)}</span>
           {own.length > 0 && (
-            <span className={`flex shrink-0 items-center gap-1 ${unsure > 0 ? 'text-unsure' : 'text-quiet'}`}>
+            <span className={`hidden shrink-0 items-center gap-1 md:flex ${unsure > 0 ? 'text-unsure' : 'text-quiet'}`}>
               {final && <Check aria-label={UI.status.final} className="size-3.5 text-sure" />}
               {countBoxes(own, 'filled')}/{own.length}
             </span>

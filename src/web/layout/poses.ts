@@ -26,30 +26,35 @@ const row = (count: number, width: number, gap: number, screen: Size): ((index: 
   return (index) => (screen.width - total) / 2 + index * (width + gap)
 }
 
-const packageWidth = (count: number, screen: Size): number => {
-  const byWidth = (screen.width - 2 * sideOf(screen) - (count - 1) * PACKAGE.gap) / count
-  const byHeight = (screen.height - FRAME.top - FRAME.bottom - PACKAGE.heading - PACKAGE.tray - PACKAGE.trayGap) / RATIO
-  return Math.max(Math.min(byWidth, byHeight, PACKAGE.maxWidth), 1)
+type Grid = { width: number; columns: number; rows: number; gap: number; top: number; floor: number }
+
+/** One row of forms on a desk, a few short rows on a phone. */
+const packageGrid = (count: number, screen: Size): Grid => {
+  const compact = isCompact(screen)
+  const columns = compact ? Math.min(PACKAGE.compactColumns, count) : count
+  const rows = Math.ceil(count / Math.max(columns, 1))
+  const gap = compact ? FRAME.compactGap : PACKAGE.gap
+  const below = PACKAGE.trayGap + PACKAGE.tray
+  const stage = screen.height - FRAME.top - FRAME.bottom
+  const byWidth = (screen.width - 2 * sideOf(screen) - (columns - 1) * gap) / columns
+  const byHeight = ((stage - below) / rows - PACKAGE.heading) / RATIO
+  const width = Math.max(Math.min(byWidth, byHeight, PACKAGE.maxWidth), 1)
+  const height = rows * (PACKAGE.heading + width * RATIO)
+  const top = FRAME.top + Math.max(stage - height - below, 0) / 2 + PACKAGE.heading
+  return { width, columns, rows, gap, top, floor: top - PACKAGE.heading + height + PACKAGE.trayGap }
 }
 
 /** The line under the forms, where the documents lie and where a new value appears. */
-export const packageFloor = (count: number, screen: Size): number =>
-  packageTop(count, screen) + packageWidth(count, screen) * RATIO + PACKAGE.trayGap
-
-const packageTop = (count: number, screen: Size): number => {
-  const used = PACKAGE.heading + packageWidth(count, screen) * RATIO + PACKAGE.trayGap + PACKAGE.tray
-  const free = screen.height - FRAME.top - FRAME.bottom - used
-  return FRAME.top + PACKAGE.heading + Math.max(free, 0) / 2
-}
+export const packageFloor = (count: number, screen: Size): number => packageGrid(count, screen).floor
 
 const layPackage = ({ screen, library }: Scene, poses: Map<string, Pose>): void => {
   const { forms, documents } = library
-  const width = packageWidth(forms.length, screen)
-  const formX = row(forms.length, width, PACKAGE.gap, screen)
-  const top = packageTop(forms.length, screen)
-  forms.forEach(({ path }, index) => poses.set(path, { x: formX(index), y: top, scale: width / PAPER.width, opacity: 1, layer: 1 }))
+  const { width, columns, gap, top, floor } = packageGrid(forms.length, screen)
+  const formX = row(columns, width, gap, screen)
+  forms.forEach(({ path }, index) => poses.set(path, {
+    x: formX(index % columns), y: top + Math.floor(index / columns) * (width * RATIO + PACKAGE.heading), scale: width / PAPER.width, opacity: 1, layer: 1,
+  }))
   const trayX = row(documents.length, PACKAGE.trayWidth, PACKAGE.trayPaperGap, screen)
-  const floor = packageFloor(forms.length, screen)
   documents.forEach(({ path }, index) => poses.set(path, {
     x: trayX(index), y: floor, scale: PACKAGE.trayWidth / PAPER.width, opacity: isCompact(screen) ? 0 : 1, layer: 1,
   }))

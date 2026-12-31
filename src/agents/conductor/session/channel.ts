@@ -55,6 +55,8 @@ export const createChannel = (initial: { graph: Graph; workspace: Workspace; rat
       listener({ type: 'library', library })
       listener({ type: 'graph', graph })
       listener({ type: 'state', state })
+      // Someone who comes back in the middle of a question hears it again.
+      if (state.preview || state.share || state.question) listener({ type: 'say', lines: latest })
       listeners.add(listener)
       return () => listeners.delete(listener)
     },

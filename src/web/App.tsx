@@ -79,7 +79,7 @@ export const App = () => {
   const shownPoses = dim(poses, view.mode === 'package' ? fadedPaths(library, state) : new Map())
   const focusPose = view.mode === 'focus' ? poses.get(library.forms.find(({ id }) => id === view.formId)?.path ?? '') : undefined
   const waiting = state.busy && !speaker.speaking && state.heard !== null
-  const caption = waiting ? { text: UI.heard(state.heard ?? ''), language: '' } : speaker.line ?? { text: UI.opening, language: 'en' }
+  const caption = waiting ? { text: UI.heard(state.heard ?? ''), language: '' } : speaker.line ?? lines.at(-1) ?? { text: UI.opening, language: 'en' }
   const asking = state.preview !== null || state.share !== null || Boolean(state.question?.suggestion)
 
   return (

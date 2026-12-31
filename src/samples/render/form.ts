@@ -30,7 +30,7 @@ export const renderForm = async (spec: FormSpec, issuer: string): Promise<Uint8A
   for (const section of spec.sections) {
     page.drawLine({ start: { x: PAGE.margin, y }, end: { x: PAGE.width - PAGE.margin, y }, thickness: 0.7, color: INK.rule })
     y -= SPACE.sectionTitle
-    page.drawText(section.title, { x: PAGE.margin, y: y + 3, size: TYPE.section, font: bold, color: INK.text })
+    page.drawText(section.title, { x: PAGE.margin, y: y + SPACE.sectionRoom, size: TYPE.section, font: bold, color: INK.text })
     let used = 0
     for (const item of section.fields) {
       if (used + item.span > PAGE.columns) {
@@ -42,7 +42,7 @@ export const renderForm = async (spec: FormSpec, issuer: string): Promise<Uint8A
       page.drawText(item.label, { x, y: y - SPACE.labelGap, size: TYPE.label, font: sans, color: INK.muted })
       index += 1
       const input = form.createTextField(`${PDF_FIELD_PREFIX}${index}`)
-      const box = { x, y: y - SPACE.labelGap - 4 - SPACE.fieldHeight, width, height: SPACE.fieldHeight }
+      const box = { x, y: y - SPACE.labelGap - SPACE.labelRoom - SPACE.fieldHeight, width, height: SPACE.fieldHeight }
       page.drawRectangle({ ...box, borderWidth: 0.7, borderColor: INK.box })
       input.addToPage(page, {
         x: box.x + SPACE.inset, y: box.y + 1, width: box.width - SPACE.inset - 1, height: box.height - 2, borderWidth: 0, font: sans,

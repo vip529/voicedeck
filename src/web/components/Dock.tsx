@@ -24,7 +24,7 @@ const COLORS: Record<DockState, string> = {
 const Tool = ({ icon: Icon, label, onPress, disabled = false, pressed }: { icon: LucideIcon; label: string; onPress: () => void; disabled?: boolean; pressed?: boolean }) => (
   <button
     type="button" aria-label={label} title={label} aria-pressed={pressed} disabled={disabled} onClick={onPress}
-    className={`grid size-9 place-items-center rounded-full transition-colors hover:bg-desk disabled:opacity-35 disabled:hover:bg-transparent ${pressed ? 'text-active' : 'text-quiet hover:text-ink'}`}
+    className={`grid size-9 shrink-0 place-items-center rounded-full transition-colors hover:bg-desk disabled:opacity-35 disabled:hover:bg-transparent ${pressed ? 'text-active' : 'text-quiet hover:text-ink'}`}
   >
     <Icon aria-hidden="true" className="size-[18px]" strokeWidth={1.75} />
   </button>
@@ -56,7 +56,7 @@ export const Dock = ({ status, analyser, asking, slow, canUndo, onTell, onMute, 
   const [typing, setTyping] = useState(false)
   const talking = status === 'speaking' || status === 'paused'
   return (
-    <div className="flex h-14 w-full max-w-[40rem] items-center gap-3 rounded-full bg-sheet pr-3 pl-2 text-neutral-900 shadow-lift">
+    <div className="flex h-[3.75rem] w-full max-w-[42rem] items-center gap-4 rounded-full bg-sheet pr-3.5 pl-2.5 text-neutral-900 shadow-lift">
       <button
         type="button" onClick={onMute} aria-label={status === 'muted' ? UI.dock.unmute : UI.dock.mute} title={status === 'muted' ? UI.dock.unmute : UI.dock.mute}
         className={`grid size-10 shrink-0 place-items-center rounded-full transition-colors ${status === 'muted' ? 'bg-desk text-quiet' : 'bg-active text-on-active'}`}
@@ -65,12 +65,14 @@ export const Dock = ({ status, analyser, asking, slow, canUndo, onTell, onMute, 
       </button>
       {typing ? <Typing onTell={onTell} /> : (
         <>
-          <Waveform analyser={analyser} live={status === 'listening' || status === 'hearing' || status === 'speaking'} color={COLORS[status]} />
-          <span role="status" className="min-w-0 flex-1 truncate text-note text-quiet">{UI.dock[status]}</span>
+          <span className={asking ? 'max-sm:hidden' : 'max-sm:mr-auto'}>
+            <Waveform analyser={analyser} live={status === 'listening' || status === 'hearing' || status === 'speaking'} color={COLORS[status]} />
+          </span>
+          <span role="status" className="min-w-0 flex-1 truncate text-note text-quiet max-sm:sr-only">{UI.dock[status]}</span>
         </>
       )}
       {asking && !typing ? (
-        <span className="flex gap-1">
+        <span className="ml-auto flex shrink-0 gap-1.5 whitespace-nowrap">
           <button type="button" onClick={() => onTell(UI.phrases.no)} className="h-9 rounded-full px-4 text-body font-medium text-quiet hover:bg-desk hover:text-ink">{UI.decline}</button>
           <button type="button" onClick={() => onTell(UI.phrases.yes)} className="h-9 rounded-full bg-active px-5 text-body font-medium text-on-active">{UI.approve}</button>
         </span>

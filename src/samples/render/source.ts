@@ -22,7 +22,7 @@ export const renderSource = async (spec: SourceSpec): Promise<Uint8Array> => {
   for (const section of spec.sections) {
     page.drawLine({ start: { x: PAGE.margin, y }, end: { x: right, y }, thickness: 0.7, color: INK.rule })
     y -= SPACE.sectionTitle
-    page.drawText(section.title, { x: PAGE.margin, y: y + 3, size: TYPE.section, font: bold, color: INK.text })
+    page.drawText(section.title, { x: PAGE.margin, y: y + SPACE.sectionRoom, size: TYPE.section, font: bold, color: INK.text })
     for (const item of section.rows) {
       y -= SPACE.sourceRow
       page.drawText(item.label, { x: PAGE.margin, y: y + 6, size: TYPE.label + 1, font: sans, color: INK.muted })

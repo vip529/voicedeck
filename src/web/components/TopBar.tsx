@@ -10,18 +10,18 @@ type Props = { state: SessionState; boxes: readonly Box[]; connected: boolean }
 const NAMES = Object.keys(UI.agents) as AgentName[]
 
 const Progress = ({ boxes, questions }: { boxes: readonly Box[]; questions: number }) => (
-  <p className="flex items-baseline gap-5 text-body">
+  <p className="flex items-baseline gap-5 text-body whitespace-nowrap">
     <span><CountUp value={countBoxes(boxes, 'filled')} className="text-lead font-semibold" /> <span className="text-quiet">/ {boxes.length} {UI.boxes}</span></span>
-    {questions > 0 && <span className="text-unsure">{UI.toAnswer(questions)}</span>}
-    {countBoxes(boxes, 'manual') > 0 && <span className="text-quiet">{UI.toSign(countBoxes(boxes, 'manual'))}</span>}
+    {questions > 0 && <span className="hidden text-unsure sm:inline">{UI.toAnswer(questions)}</span>}
+    {countBoxes(boxes, 'manual') > 0 && <span className="hidden text-quiet lg:inline">{UI.toSign(countBoxes(boxes, 'manual'))}</span>}
   </p>
 )
 
 export const TopBar = ({ state, boxes, connected }: Props) => (
-  <header className="absolute inset-x-0 top-0 z-20 grid grid-cols-[1fr_auto_1fr] items-center bg-desk px-5 md:px-14" style={{ height: FRAME.top }}>
+  <header className="absolute inset-x-0 top-0 z-20 grid grid-cols-[1fr_auto] lg:grid-cols-[1fr_auto_1fr] items-center bg-desk px-5 md:px-14" style={{ height: FRAME.top }}>
     <h1 className="text-lead font-semibold tracking-[-0.01em]">{UI.name}</h1>
     <div aria-live="polite">{state.workspace.revision > 0 && <Progress boxes={boxes} questions={state.questionsLeft} />}</div>
-    <ul className="hidden justify-end gap-5 text-note md:flex">
+    <ul className="hidden justify-end gap-5 text-note lg:flex">
       {NAMES.map((name) => {
         const activity = UI.activity[state.activity[name]]
         return (
