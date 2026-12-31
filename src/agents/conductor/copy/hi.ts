@@ -1,0 +1,47 @@
+import type { Copy } from './types.ts'
+
+export const hi: Copy = {
+  entity: {
+    student: 'बच्चे', father: 'पिता', mother: 'माँ', grandfather: 'दादाजी', grandmother: 'दादीजी',
+    household: 'घर', doctor: 'डॉक्टर', school: 'स्कूल', bank: 'बैंक', other: 'इस',
+  },
+  attribute: { phone: 'फ़ोन नंबर', email: 'ईमेल', address: 'पता', fullName: 'नाम', dateOfBirth: 'जन्म तिथि' },
+  join: (items) => new Intl.ListFormat('hi').format(items),
+  reading: 'ठीक है। मैं आपके दस्तावेज़ पढ़ रही हूँ।',
+  completed: (filled, total, byHand, questions) =>
+    `${total} में से ${filled} खाने भर गए हैं। ${byHand} दस्तख़त और तारीख़ें आपको ही भरनी हैं। ${questions === 0 ? 'मेरा कोई सवाल नहीं है।' : `मेरे ${questions} सवाल हैं।`}`,
+  conflict: (who, what, count, value, document) =>
+    `${who} के लिए मुझे ${count} अलग ${what} मिले। सबसे नया ${value} है, जो ${document} में है। क्या यही लिखूँ?`,
+  missing: (label, form) => `${form} में ${label} के लिए क्या लिखूँ?`,
+  answered: (count) => `हो गया, ${count} खानों में।`,
+  allAnswered: (byHand) => `यह मेरा आख़िरी सवाल था। अब सिर्फ़ ${byHand} दस्तख़त और तारीख़ें बाक़ी हैं।`,
+  preview: ({ changes, forms }) => `${forms} फ़ॉर्म में ${changes} खाने बदलेंगे।`,
+  keptPurpose: (count) => `${count} मिलते-जुलते खाने वैसे ही रहेंगे, जैसा आपने कहा।`,
+  keptVariant: (count) => `${count} खाने स्थायी पता माँगते हैं, इसलिए मैं उन्हें नहीं बदलूँगी।`,
+  keptFinal: (count) => `${count} खाने पूरे हो चुके फ़ॉर्म में हैं, उन्हें मैं नहीं छेड़ूँगी।`,
+  keptOther: (count) => `${count} और खाने वैसे ही रहेंगे।`,
+  shallI: 'क्या मैं कर दूँ?',
+  alreadySo: 'फ़ॉर्म में पहले से यही लिखा है, इसलिए कुछ बदलना नहीं है।',
+  leftAlone: 'ठीक है, मैंने सब वैसा ही रहने दिया।',
+  done: 'हो गया।',
+  undone: (count) => `वापस कर दिया। ${count} खाने पहले जैसे हो गए।`,
+  redone: (count) => `फिर से कर दिया, ${count} खानों में।`,
+  nothingToUndo: 'वापस करने के लिए कुछ नहीं है।',
+  nothingToRedo: 'दोबारा करने के लिए कुछ नहीं है।',
+  cancelled: 'ठीक है, मैंने कुछ नहीं बदला।',
+  nothingPending: 'अभी मैं किसी जवाब का इंतज़ार नहीं कर रही। बताइए, क्या करना है?',
+  arrived: (document, { changes, forms }) => `नया ${document} आया है। ${forms} फ़ॉर्म के ${changes} खानों में अब भी पुरानी जानकारी है।`,
+  showing: (what) => `यह रहा ${what}।`,
+  evidence: (count) => (count === 1 ? 'यह जानकारी यहाँ से आई है।' : `ये रहे ${count} दस्तावेज़, साथ-साथ।`),
+  overview: 'ये रहे आपके सारे फ़ॉर्म।',
+  remaining: (questions, byHand, forms) =>
+    `${questions > 0 ? `मेरे ${questions} सवाल बाक़ी हैं। ` : ''}${forms} फ़ॉर्म में ${byHand} दस्तख़त और तारीख़ें बाक़ी हैं।`,
+  sharePreview: (recipient, hidden, examples) => `${recipient} के लिए मैं ${hidden} खाने छिपाऊँगी, जैसे ${examples}। क्या कॉपी बना दूँ?`,
+  shareReady: (recipient) => `${recipient} की कॉपी Box में है। मैंने उसे दोबारा खोलकर जाँचा, छिपाई हुई जानकारी सच में हट चुकी है।`,
+  shareBlocked: 'मैंने वह कॉपी रोक दी, क्योंकि उसमें छिपाई हुई जानकारी पढ़ी जा सकती थी। कुछ सेव नहीं हुआ।',
+  finalised: (form) => `${form} पूरा हो गया। अब मैं इसे नहीं बदलूँगी।`,
+  reopened: (form) => `${form} फिर से ड्राफ़्ट है।`,
+  startFirst: 'मैंने अभी आपके दस्तावेज़ नहीं पढ़े हैं। कहिए: मेरे फ़ॉर्म भर दो।',
+  notHeard: 'माफ़ कीजिए, मैं समझ नहीं पाई।',
+  failed: 'कुछ गड़बड़ हो गई, और मैंने कुछ नहीं बदला। फिर से कोशिश कीजिए।',
+}

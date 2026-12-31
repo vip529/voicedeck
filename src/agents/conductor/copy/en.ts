@@ -1,0 +1,50 @@
+import type { Copy } from './types.ts'
+
+const plural = (count: number, one: string, many = `${one}s`): string => `${count} ${count === 1 ? one : many}`
+
+export const en: Copy = {
+  entity: {
+    student: 'your child', father: 'the father', mother: 'the mother', grandfather: 'the grandfather', grandmother: 'the grandmother',
+    household: 'your home', doctor: 'the doctor', school: 'the school', bank: 'the bank', other: 'this',
+  },
+  attribute: { phone: 'phone number', email: 'email address', address: 'address', fullName: 'name', dateOfBirth: 'date of birth' },
+  join: (items) => new Intl.ListFormat('en').format(items),
+  reading: 'On it. I am reading your documents now.',
+  completed: (filled, total, byHand, questions) =>
+    `${filled} of ${total} boxes are filled. ${byHand} are signatures and dates, which only you can do. ${questions === 0 ? 'I have no questions.' : `I have ${plural(questions, 'question')}.`}`,
+  conflict: (who, what, count, value, document) =>
+    `I found ${count} different ${what} entries for ${who}. The newest is ${value}, from the ${document}. Should I use that?`,
+  missing: (label, form) => `What should I write for ${label}, on the ${form}?`,
+  answered: (count) => `Done, in ${plural(count, 'box', 'boxes')}.`,
+  allAnswered: (byHand) => `That was my last question. Only ${byHand} signatures and dates are left for you.`,
+  preview: ({ changes, forms }) => `${plural(changes, 'box', 'boxes')} on ${plural(forms, 'form')} will change.`,
+  keptPurpose: (count) => `${plural(count, 'similar one')} will stay, as you asked.`,
+  keptVariant: (count) => `${plural(count, 'box asks', 'boxes ask')} for the permanent address, so I would leave ${count === 1 ? 'that' : 'those'} alone.`,
+  keptFinal: (count) => `${plural(count, 'box is', 'boxes are')} on a finished form, so I will not touch ${count === 1 ? 'it' : 'them'}.`,
+  keptOther: (count) => `${plural(count, 'other')} will stay as they are.`,
+  shallI: 'Shall I go ahead?',
+  alreadySo: 'Your forms already say that, so there is nothing to change.',
+  leftAlone: 'Okay, I left everything as it was.',
+  done: 'Done.',
+  undone: (count) => `Undone. ${plural(count, 'box is', 'boxes are')} back to how ${count === 1 ? 'it was' : 'they were'}.`,
+  redone: (count) => `Applied again, in ${plural(count, 'box', 'boxes')}.`,
+  nothingToUndo: 'There is nothing to undo.',
+  nothingToRedo: 'There is nothing to redo.',
+  cancelled: 'Okay, I changed nothing.',
+  nothingPending: 'I am not waiting for an answer right now. What would you like to do?',
+  arrived: (document, { changes, forms }) =>
+    `A new ${document} has arrived. ${plural(changes, 'box', 'boxes')} on ${plural(forms, 'draft')} still ${changes === 1 ? 'shows' : 'show'} the old details.`,
+  showing: (what) => `Here is ${what}.`,
+  evidence: (count) => (count === 1 ? 'This is where it comes from.' : `Here are the ${count} documents, side by side.`),
+  overview: 'Here are all your forms.',
+  remaining: (questions, byHand, forms) =>
+    `${questions > 0 ? `I still have ${plural(questions, 'question')}. ` : ''}${byHand} signatures and dates are left, on ${plural(forms, 'form')}.`,
+  sharePreview: (recipient, hidden, examples) => `For the ${recipient}, I would black out ${plural(hidden, 'box', 'boxes')}, such as ${examples}. Shall I make the copy?`,
+  shareReady: (recipient) => `The copy for the ${recipient} is in Box. I opened it again to check, and the hidden text is really gone.`,
+  shareBlocked: 'I stopped that copy, because hidden text could still be read in it. Nothing was saved.',
+  finalised: (form) => `The ${form} is marked as finished. I will not change it any more.`,
+  reopened: (form) => `The ${form} is a draft again.`,
+  startFirst: 'I have not read your documents yet. Say: complete my forms.',
+  notHeard: 'Sorry, I did not catch that.',
+  failed: 'Something went wrong, and I changed nothing. Please try again.',
+}
