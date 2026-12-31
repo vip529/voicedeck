@@ -12,19 +12,19 @@ export const matchGaps = async (llm: Llm, about: string, graph: Graph): Promise<
   if (!open.some(isLoose)) return graph
   const asks = Map.groupBy(open, (field) => field.factId)
   const titles = new Map(graph.forms.map(({ id, title }) => [id, title]))
-  const { links } = await llm.ask({
+  const { answers } = await llm.ask({
     system: `${MATCH}\n${about}`, schema: MatchingSchema, effort: 'smart',
     prompt: describeGaps([...asks.values()], graph.facts, (id) => titles.get(id) ?? id),
   }).catch((error: unknown) => {
     // Without this step a few more questions are asked, and nothing else is lost.
     console.warn('The gaps could not be compared:', error)
-    return { links: [] }
+    return { answers: [] }
   })
   const meanings = new Map<string, FactKey & { factId: string }>()
-  for (const { ask, means } of links) {
+  for (const { ask, means } of answers) {
+    if (!means || !asks.has(ask) || ask === means || meanings.has(means)) continue
     const fact = known.get(means)
     const other = asks.get(means)?.[0]
-    if (!asks.has(ask) || ask === means || meanings.has(means)) continue
     if (fact) meanings.set(ask, { entity: fact.entity, attribute: fact.attribute, variant: fact.variant, detail: fact.detail, factId: fact.id })
     else if (other) meanings.set(ask, { entity: other.entity, attribute: other.attribute, variant: other.variant, detail: other.detail, factId: other.factId })
   }
