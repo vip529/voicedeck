@@ -67,8 +67,8 @@ export const FORMS: readonly FormSpec[] = [
       {
         title: 'Who the driver should call',
         fields: [
-          field('Guardian contact (father)', 'father', 'phone'),
-          field('Alternate contact (mother)', 'mother', 'phone'),
+          field('Guardian contact (father)', 'father', 'phone', { purpose: 'pickup' }),
+          field('Alternate contact (mother)', 'mother', 'phone', { purpose: 'pickup' }),
         ],
       },
       {
@@ -125,8 +125,8 @@ export const FORMS: readonly FormSpec[] = [
         fields: [
           field('Student', 'student', 'fullName'),
           field('Class', 'student', 'classApplied', { span: 6 }),
-          field('Amount payable', 'school', 'feeAmount'),
-          field('Pay before', 'school', 'feeDueDate'),
+          field('Amount payable', 'school', 'feeAmount', { purpose: 'billing' }),
+          field('Pay before', 'school', 'feeDueDate', { purpose: 'billing' }),
         ],
       },
       {
