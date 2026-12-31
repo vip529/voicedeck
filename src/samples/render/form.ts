@@ -42,9 +42,10 @@ export const renderForm = async (spec: FormSpec, issuer: string): Promise<Uint8A
       page.drawText(item.label, { x, y: y - SPACE.labelGap, size: TYPE.label, font: sans, color: INK.muted })
       index += 1
       const input = form.createTextField(`${PDF_FIELD_PREFIX}${index}`)
+      const box = { x, y: y - SPACE.labelGap - 4 - SPACE.fieldHeight, width, height: SPACE.fieldHeight }
+      page.drawRectangle({ ...box, borderWidth: 0.7, borderColor: INK.box })
       input.addToPage(page, {
-        x, y: y - SPACE.labelGap - 4 - SPACE.fieldHeight, width, height: SPACE.fieldHeight,
-        borderWidth: 0.7, borderColor: INK.box, font: sans,
+        x: box.x + SPACE.inset, y: box.y + 1, width: box.width - SPACE.inset - 1, height: box.height - 2, borderWidth: 0, font: sans,
       })
       input.setFontSize(TYPE.value)
       used += item.span

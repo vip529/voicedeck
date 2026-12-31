@@ -12,5 +12,5 @@ export const INK = {
 export const TYPE = { title: 25, subtitle: 11, section: 13, label: 9.5, value: 12, footer: 9 } as const
 
 export const SPACE = {
-  header: 84, sectionGap: 22, sectionTitle: 22, fieldHeight: 28, labelGap: 14, rowGap: 10, sourceRow: 34, sourceLabel: 190,
+  header: 84, sectionGap: 22, sectionTitle: 22, fieldHeight: 28, labelGap: 14, rowGap: 10, sourceRow: 34, sourceLabel: 190, inset: 6,
 } as const
