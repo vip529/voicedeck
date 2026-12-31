@@ -1,0 +1,68 @@
+import assert from 'node:assert/strict'
+import { describe, it } from 'node:test'
+import { describeBoxes } from '../src/agents/analyst/read/layout.ts'
+import { matchGaps } from '../src/agents/analyst/read/match.ts'
+import { refusalFor } from '../src/platform/pdf/check.ts'
+import { openPdf, readFields, readForm, readLines, readPageSizes } from '../src/platform/pdf/read.ts'
+import { fillPdf } from '../src/platform/pdf/write.ts'
+import { planChange } from '../src/shared/graph/changes.ts'
+import { onlyPresent } from '../src/shared/graph/facts.ts'
+import { EMPTY_WORKSPACE } from '../src/platform/store/state.ts'
+import type { Field, Graph } from '../src/shared/contracts/document.ts'
+import { factId } from '../src/shared/utils/facts.ts'
+import { toFileName } from '../src/shared/utils/files.ts'
+import { renderRental } from './support/rental.ts'
+
+const RENTAL = 'rental-application.pdf'
+const { forms, documents } = await renderRental()
+const rental = forms.find(([name]) => name === RENTAL)?.[1] ?? new Uint8Array()
+const letter = documents[0]?.[1] ?? new Uint8Array()
+
+const field = (id: string, entity: Field['entity'], detail: string): Field => {
+  const key = { entity, attribute: 'other', variant: 'none', detail } as const
+  return { ...key, id, formId: 'form', pdfName: id, label: id, section: '', page: 0, rect: { x: 0, y: 0, width: 1, height: 1 }, purpose: 'general', factId: factId(key) }
+}
+
+describe('papers that VoiceDeck has never seen', () => {
+  it('finds labels above and beside a box, on every page', () => {
+    const document = openPdf(rental)
+    const { fields, leftOut } = readForm(document)
+    const labels = describeBoxes(fields, readLines(document)).map(({ section, label }) => `${section}: ${label}`)
+    assert.equal(readPageSizes(document).length, 2)
+    assert.equal(leftOut, 3, 'tick boxes are left to the person')
+    for (const expected of ['Applicant: Born on', 'Where you live now: Reason for moving', 'Someone to call: Telephone']) assert.ok(labels.includes(expected), expected)
+  })
+
+  it('never cuts off a value, however short the box', () => {
+    const name = readFields(openPdf(rental))[2]?.name ?? ''
+    const written = (value: string): string | undefined => readFields(openPdf(fillPdf(rental, new Map([[name, value]])))).find((item) => item.name === name)?.value
+    assert.equal(written('OKA-915-22'), 'OKA91522')
+    assert.equal(written('OKA-915-22-LONG'), 'OKA-915-22-LONG')
+  })
+
+  it('says why a file cannot be used', () => {
+    assert.equal(refusalFor('forms', rental), null)
+    assert.equal(refusalFor('forms', letter), 'noBoxes')
+    assert.equal(refusalFor('documents', letter), null)
+    assert.equal(refusalFor('documents', new TextEncoder().encode('hello')), 'notPdf')
+    assert.equal(toFileName('../../state/graph.PDF'), 'state graph.pdf')
+  })
+
+  it('joins two names for one thing, and ignores a link that does not exist', async () => {
+    const graph: Graph = { sources: [], forms: [], facts: [], fields: [field('a', 'household', 'pets'), field('b', 'applicant', 'name of your dog'), field('c', 'other', 'club')] }
+    const links = [{ ask: graph.fields[1]?.factId, means: graph.fields[0]?.factId }, { ask: graph.fields[2]?.factId, means: 'nobody.knows' }]
+    const matched = await matchGaps({ ask: async ({ schema }) => schema.parse({ links }) }, '', graph)
+    assert.deepEqual(matched.fields.map(({ factId: id }) => id), ['household.other.none.pets', 'household.other.none.pets', 'other.other.none.club'])
+    const change = planChange('id', matched, EMPTY_WORKSPACE, {
+      target: { entity: 'household', attribute: 'other', variant: null, detail: 'Pets' }, value: 'Biscuit',
+      exceptPurposes: [], exceptEntities: [], exceptForms: [], onlyForms: [], everyVariant: false,
+    })
+    assert.deepEqual(change.changes.map(({ fieldId }) => fieldId), ['a', 'b'])
+  })
+
+  it('forgets a form that was taken away', () => {
+    const graph: Graph = { sources: [], facts: [], forms: [{ id: 'form', title: '', path: 'forms/form.pdf', sha: '1', pages: [], leftOut: 0 }], fields: [field('a', 'other', 'x')] }
+    assert.equal(onlyPresent(graph, { forms: [], documents: [] }).fields.length, 0)
+    assert.equal(onlyPresent(graph, { forms: [{ path: 'forms/form.pdf', sha: '1' }], documents: [] }), graph)
+  })
+})
