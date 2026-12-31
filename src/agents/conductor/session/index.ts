@@ -27,7 +27,9 @@ export const createSession = async ({ store, tasks, llm, speech, config }: Parts
   ])
   let preferences = remembered ?? DEFAULTS
   const channel = createChannel({ graph, workspace, rate: preferences.rate, questionsLeft: openQuestions(graph, workspace).length })
-  const { perform, reread, setActivity } = createCommands(channel, store, tasks, llm)
+  const { obey, reread, setActivity } = createCommands(channel, store, tasks, llm, () => {
+    say(preferences.language, [{ text: COPY[preferences.language].notSaved }])
+  })
   const audio = new Map<string, Promise<Uint8Array>>()
   const vigil = createVigil(config.AWAKE_MINUTES)
   let queue = Promise.resolve()
@@ -88,7 +90,7 @@ export const createSession = async ({ store, tasks, llm, speech, config }: Parts
       const spoken = command.action === 'explain' ? command.language : language
       const drafts = channel.graph().fields.length === 0 && command.action !== 'complete' && command.action !== 'clarify'
         ? [{ text: COPY[language].startFirst }]
-        : await perform(command, language)
+        : await obey(command, language)
       say(spoken, drafts)
       remember(language)
     })

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { z } from 'zod'
 import { HttpError, request } from '../http.ts'
 import type { FileStore, StoredFile } from './types.ts'
@@ -23,6 +24,7 @@ const split = (path: string): { folder: string; name: string } => {
 export const createBoxStore = async (base: string, rootName: string): Promise<FileStore> => {
   const folderIds = new Map<string, Promise<string>>()
   const fileIds = new Map<string, string>()
+  const contents = new Map<string, { sha: string; bytes: Uint8Array }>()
 
   const listItems = async (folderId: string): Promise<Item[]> => {
     const items: Item[] = []
@@ -92,14 +94,25 @@ export const createBoxStore = async (base: string, rootName: string): Promise<Fi
     return item
   }
 
+  /** Asking Box whether a file changed is much quicker than fetching it again. */
+  const download = async (path: string, id: string): Promise<Uint8Array> => {
+    const known = contents.get(path)
+    if (known) {
+      const { sha1 } = ItemSchema.parse(await (await request(`${base}${API}/files/${id}?fields=id,type,name,sha1`)).json())
+      if (sha1 === known.sha) return known.bytes
+    }
+    const bytes = new Uint8Array(await (await request(`${base}${API}/files/${id}/content`)).arrayBuffer())
+    contents.set(path, { sha: createHash('sha1').update(bytes).digest('hex'), bytes })
+    return bytes
+  }
+
   return {
     list,
     read: async (path) => {
       const id = await fileId(path)
       if (!id) return null
       try {
-        const response = await request(`${base}${API}/files/${id}/content`)
-        return new Uint8Array(await response.arrayBuffer())
+        return await download(path, id)
       } catch (error) {
         if (error instanceof HttpError && error.status === STATUS.notFound) {
           fileIds.delete(path)
@@ -120,6 +133,7 @@ export const createBoxStore = async (base: string, rootName: string): Promise<Fi
         item = await upload(path, id, bytes, type)
       }
       fileIds.set(path, item.id)
+      if (item.sha1) contents.set(path, { sha: item.sha1, bytes })
       return { name: item.name, path, sha: item.sha1 ?? '' }
     },
   }

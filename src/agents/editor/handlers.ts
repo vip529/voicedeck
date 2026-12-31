@@ -3,7 +3,8 @@ import { MEDIA_TYPES } from '../../shared/constants/media.ts'
 import { type ChangeSet, ChangeSetSchema } from '../../shared/contracts/change.ts'
 import type { Form, Graph, Workspace } from '../../shared/contracts/document.ts'
 import type { PrivacyReport } from '../../shared/contracts/share.ts'
-import { applyChanges, invert, valueOf } from '../../shared/graph/changes.ts'
+import { invert, MOVES, valueOf } from '../../shared/graph/changes.ts'
+import { historyPath } from '../../shared/utils/files.ts'
 import { fillPdf } from '../../platform/pdf/write.ts'
 import { inspectRedaction, redactPdf } from '../../platform/pdf/redact.ts'
 import { readJson, writeJson } from '../../platform/store/json.ts'
@@ -12,7 +13,6 @@ import type { FileStore } from '../../platform/store/types.ts'
 import { createId } from '../../platform/tasks/names.ts'
 import type { Handlers, Report } from '../../platform/tasks/worker.ts'
 
-const historyPath = (id: string): string => `${FOLDERS.history}/${id}${EXTENSIONS.json}`
 const completedPath = (form: Form): string => `${FOLDERS.completed}/${form.id}${EXTENSIONS.pdf}`
 
 const slug = (text: string): string => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '')
@@ -34,8 +34,9 @@ export const createEditor = (store: FileStore): Handlers<'editor'> => {
     }))
   }
 
-  const commit = async (changeSet: ChangeSet, graph: Graph, next: Workspace, report: Report) => {
-    await writeForms(changeSet, graph, next, report)
+  /** The workspace is written last. Until then a repeated task simply does the same work again. */
+  const commit = async (changeSet: ChangeSet, graph: Graph, next: Workspace, report: Report, first: Promise<void> = Promise.resolve()) => {
+    await Promise.all([first, writeForms(changeSet, graph, next, report)])
     await writeJson(store, FILES.workspace, next)
     return { workspace: next, changeSet }
   }
@@ -48,31 +49,25 @@ export const createEditor = (store: FileStore): Handlers<'editor'> => {
     return changeSet
   }
 
+  const step = async (move: 'undo' | 'redo', report: Report) => {
+    const [graph, workspace] = await loadBoth()
+    const id = workspace[move].at(-1)
+    if (!id) return { workspace, changeSet: null }
+    const known = await loadHistory(id)
+    const changeSet: ChangeSet = move === 'undo' ? invert(known) : { ...known, reason: move }
+    return commit(changeSet, graph, MOVES[move](workspace, known), report)
+  }
+
   return {
     apply: async (changeSet, report) => {
       const [graph, workspace] = await loadBoth()
       if (workspace.undo.includes(changeSet.id)) return { workspace, changeSet }
-      await writeJson(store, historyPath(changeSet.id), changeSet)
-      const applied = applyChanges(workspace, changeSet)
       const drafts = Object.fromEntries(graph.forms.map((form) => [form.id, workspace.status[form.id] === 'final' ? 'final' as const : 'draft' as const]))
-      return commit(changeSet, graph, { ...applied, status: drafts, undo: [...workspace.undo, changeSet.id], redo: [] }, report)
+      const next = { ...MOVES.apply(workspace, changeSet), status: drafts }
+      return commit(changeSet, graph, next, report, writeJson(store, historyPath(changeSet.id), changeSet))
     },
-    undo: async (_input, report) => {
-      const [graph, workspace] = await loadBoth()
-      const id = workspace.undo.at(-1)
-      if (!id) return { workspace, changeSet: null }
-      const reverse = invert(await loadHistory(id))
-      const next = { ...applyChanges(workspace, reverse), undo: workspace.undo.slice(0, -1), redo: [...workspace.redo, id] }
-      return commit(reverse, graph, next, report)
-    },
-    redo: async (_input, report) => {
-      const [graph, workspace] = await loadBoth()
-      const id = workspace.redo.at(-1)
-      if (!id) return { workspace, changeSet: null }
-      const again: ChangeSet = { ...(await loadHistory(id)), reason: 'redo' }
-      const next = { ...applyChanges(workspace, again), undo: [...workspace.undo, id], redo: workspace.redo.slice(0, -1) }
-      return commit(again, graph, next, report)
-    },
+    undo: (_input, report) => step('undo', report),
+    redo: (_input, report) => step('redo', report),
     finalise: async ({ formId, final }) => {
       const workspace = await loadWorkspace(store)
       const next: Workspace = {

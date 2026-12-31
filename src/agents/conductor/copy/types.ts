@@ -22,7 +22,8 @@ export type Copy = {
   shallI: string
   alreadySo: string
   leftAlone: string
-  done: string
+  changed: (count: number) => string
+  notSaved: string
   undone: (count: number) => string
   redone: (count: number) => string
   nothingToUndo: string

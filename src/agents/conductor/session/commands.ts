@@ -1,11 +1,13 @@
-import type { ChangeSet, Question } from '../../../shared/contracts/change.ts'
+import { type ChangeSet, ChangeSetSchema, type Question } from '../../../shared/contracts/change.ts'
 import type { Activity, Language, SessionState, View } from '../../../shared/contracts/session.ts'
 import type { TaskInput, TaskKind, TaskOutput } from '../../../shared/contracts/task.ts'
 import { TASKS } from '../../../shared/contracts/task.ts'
-import { applyChanges, invert } from '../../../shared/graph/changes.ts'
+import { type Move, MOVES } from '../../../shared/graph/changes.ts'
 import { openQuestions } from '../../../shared/graph/facts.ts'
 import type { Llm } from '../../../platform/llm/index.ts'
-import { loadGraph } from '../../../platform/store/state.ts'
+import { readJson } from '../../../platform/store/json.ts'
+import { loadGraph, loadWorkspace } from '../../../platform/store/state.ts'
+import { historyPath } from '../../../shared/utils/files.ts'
 import type { FileStore } from '../../../platform/store/types.ts'
 import type { TaskClient } from '../../../platform/tasks/client.ts'
 import { COPY, type Copy } from '../copy/index.ts'
@@ -29,13 +31,15 @@ type Context = { language: Language; copy: Copy }
 type Reply = readonly Draft[]
 export type CommandHandlers = { [A in Command['action']]: (command: Extract<Command, { action: A }>, context: Context) => Promise<Reply> }
 
-export const createCommands = (channel: Channel, store: FileStore, tasks: TaskClient, llm: Llm) => {
+export const createCommands = (channel: Channel, store: FileStore, tasks: TaskClient, llm: Llm, onUnsaved: () => void) => {
   const { state, graph, update } = channel
   const history = new Map<string, ChangeSet>()
+  let saving = Promise.resolve()
+  let unsaved = 0
 
   const setActivity = (patch: Partial<SessionState['activity']>): void => update({ activity: { ...state().activity, ...patch } })
 
-  const run = async <K extends TaskKind>(kind: K, input: TaskInput<K>): Promise<TaskOutput<K>> => {
+  const perform = async <K extends TaskKind>(kind: K, input: TaskInput<K>): Promise<TaskOutput<K>> => {
     const { agent } = TASKS[kind]
     setActivity({ [agent]: ACTIVITY[kind] })
     try {
@@ -49,6 +53,12 @@ export const createCommands = (channel: Channel, store: FileStore, tasks: TaskCl
     }
   }
 
+  /** The other agents read Box, so everything on screen has to be there before they start. */
+  const run = async <K extends TaskKind>(kind: K, input: TaskInput<K>): Promise<TaskOutput<K>> => {
+    await saving
+    return perform(kind, input)
+  }
+
   const focus = (fieldId: string | undefined): View | null => {
     const field = findField(graph(), fieldId)
     return field ? { mode: 'focus', formId: field.formId, fieldId: field.id } : null
@@ -60,25 +70,27 @@ export const createCommands = (channel: Channel, store: FileStore, tasks: TaskCl
     return questions
   }
 
-  /** Shows the outcome at once, because it is already decided. If the Editor fails, the old values come back. */
-  const write = async (expected: ChangeSet | undefined, job: () => Promise<TaskOutput<'apply'>>): Promise<ChangeSet | null> => {
-    const before = state().workspace
-    if (expected) update({ workspace: applyChanges(before, expected) })
-    try {
-      const { workspace, changeSet } = await job()
-      update({ workspace })
-      refreshQuestions()
-      return changeSet
-    } catch (error) {
-      update({ workspace: before })
-      throw error
-    }
-  }
-
-  const apply = async (changeSet: ChangeSet): Promise<void> => {
+  /**
+   * Shows the outcome at once, because it is already decided, and lets the Editor save it meanwhile.
+   * If saving fails, the screen goes back to what is really in Box.
+   */
+  const move = (kind: Move, changeSet: ChangeSet): void => {
     history.set(changeSet.id, changeSet)
-    update({ preview: null })
-    await write(changeSet, () => run('apply', changeSet))
+    update({ workspace: MOVES[kind](state().workspace, changeSet), preview: null })
+    refreshQuestions()
+    unsaved += 1
+    const mine = saving
+    saving = mine.then(async () => {
+      const saved = await perform(kind, kind === 'apply' ? changeSet : {}).then(({ workspace }) => workspace).catch(async (error: unknown) => {
+        console.error('A change was not saved:', error)
+        onUnsaved()
+        return loadWorkspace(store)
+      })
+      unsaved -= 1
+      if (unsaved > 0) return
+      update({ workspace: saved })
+      refreshQuestions()
+    })
   }
 
   const ask = ({ language }: Context, question: Question | undefined): Reply => {
@@ -96,7 +108,7 @@ export const createCommands = (channel: Channel, store: FileStore, tasks: TaskCl
     const { question } = state()
     if (!question) return [{ text: context.copy.nothingPending }]
     const { changeSet } = await run('answer', { factId: question.factId, value })
-    await apply(changeSet)
+    move('apply', changeSet)
     const next = refreshQuestions()[0]
     const done = context.copy.answered(changeSet.changes.length)
     return next
@@ -111,9 +123,11 @@ export const createCommands = (channel: Channel, store: FileStore, tasks: TaskCl
 
   const step = async (kind: 'undo' | 'redo', { copy }: Context): Promise<Reply> => {
     update({ preview: null, view: PACKAGE })
-    const last = history.get(state().workspace[kind].at(-1) ?? '')
-    const changeSet = await write(last && kind === 'undo' ? invert(last) : last, () => run(kind, {}))
-    if (!changeSet) return [{ text: kind === 'undo' ? copy.nothingToUndo : copy.nothingToRedo }]
+    const id = state().workspace[kind].at(-1)
+    if (!id) return [{ text: kind === 'undo' ? copy.nothingToUndo : copy.nothingToRedo }]
+    const changeSet = history.get(id) ?? await readJson(store, historyPath(id), ChangeSetSchema)
+    if (!changeSet) throw new Error(`Change ${id} is missing from the history.`)
+    move(kind, changeSet)
     const count = changeSet.changes.length
     return [{ text: kind === 'undo' ? copy.undone(count) : copy.redone(count), view: PACKAGE }]
   }
@@ -124,7 +138,7 @@ export const createCommands = (channel: Channel, store: FileStore, tasks: TaskCl
       channel.say(context.language, [{ text: context.copy.reading, view: PACKAGE }])
       const { changeSet, questions } = await run('complete', {})
       channel.setGraph(await loadGraph(store))
-      if (changeSet.changes.length > 0) await apply(changeSet)
+      if (changeSet.changes.length > 0) move('apply', changeSet)
       const { workspace } = state()
       const filled = countFilled(graph(), workspace)
       const summary = context.copy.completed(filled, graph().fields.length, fieldsByHand(graph()).length, questions.length)
@@ -141,8 +155,8 @@ export const createCommands = (channel: Channel, store: FileStore, tasks: TaskCl
       const { preview, share, question } = state()
       const { copy } = context
       if (preview) {
-        await apply(preview)
-        return [{ text: copy.done, view: PACKAGE }, ...returnToQuestion(context)]
+        move('apply', preview)
+        return [{ text: copy.changed(preview.changes.length), view: PACKAGE }, ...returnToQuestion(context)]
       }
       if (share) {
         const report = await run('share', share)
@@ -216,10 +230,10 @@ export const createCommands = (channel: Channel, store: FileStore, tasks: TaskCl
     return showPreview(changeSet, context.copy.arrived(title.toLowerCase(), countChanges(graph(), changeSet)), context)
   }
 
-  const perform = (command: Command, language: Language): Promise<Reply> => {
+  const obey = (command: Command, language: Language): Promise<Reply> => {
     const handler = handlers[command.action] as (command: Command, context: Context) => Promise<Reply>
     return handler(command, { language, copy: COPY[language] })
   }
 
-  return { perform, reread, setActivity }
+  return { obey, reread, setActivity }
 }

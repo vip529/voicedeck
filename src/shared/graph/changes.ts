@@ -99,3 +99,15 @@ export const applyChanges = (workspace: Workspace, changeSet: ChangeSet): Worksp
     facts,
   }
 }
+
+/** The three ways to move through history. The Conductor shows the outcome, and the Editor makes it last. */
+export const MOVES = {
+  apply: (workspace: Workspace, changeSet: ChangeSet): Workspace =>
+    ({ ...applyChanges(workspace, changeSet), undo: [...workspace.undo, changeSet.id], redo: [] }),
+  undo: (workspace: Workspace, changeSet: ChangeSet): Workspace =>
+    ({ ...applyChanges(workspace, invert(changeSet)), undo: workspace.undo.slice(0, -1), redo: [...workspace.redo, changeSet.id] }),
+  redo: (workspace: Workspace, changeSet: ChangeSet): Workspace =>
+    ({ ...applyChanges(workspace, changeSet), undo: [...workspace.undo, changeSet.id], redo: workspace.redo.slice(0, -1) }),
+} as const
+
+export type Move = keyof typeof MOVES

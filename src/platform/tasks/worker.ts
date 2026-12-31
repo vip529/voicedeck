@@ -60,10 +60,10 @@ export const createWorker = <W extends WorkerName>(agent: W, handlers: Handlers<
   }
 
   const sweep = async (): Promise<void> => {
-    const tasks = await store.list(FOLDERS.tasks)
+    const [tasks, done] = await Promise.all([store.list(FOLDERS.tasks), store.list(FOLDERS.results)])
     const ids = tasks.map((file) => taskIdFor(file.name, agent)).filter((id): id is string => id !== null && !finished.has(id)).sort()
     if (ids.length === 0) return
-    const results = new Set((await store.list(FOLDERS.results)).map((file) => file.path))
+    const results = new Set(done.map((file) => file.path))
     for (const id of ids) {
       if (!(await isFinished(id, results))) await perform(id)
       finished.add(id)
