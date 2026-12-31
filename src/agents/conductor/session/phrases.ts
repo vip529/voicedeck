@@ -1,4 +1,4 @@
-import { MANUAL_ATTRIBUTES } from '../../../shared/constants/domain.ts'
+import { CATEGORY_BY_ATTRIBUTE, MANUAL_ATTRIBUTES, SENSITIVE_CATEGORIES } from '../../../shared/constants/domain.ts'
 import type { ChangeSet, KeptField, Question } from '../../../shared/contracts/change.ts'
 import type { Field, Graph, Workspace } from '../../../shared/contracts/document.ts'
 import type { Language } from '../../../shared/contracts/session.ts'
@@ -8,6 +8,7 @@ import { COPY, type Copy } from '../copy/index.ts'
 import { spokenValue } from './spoken.ts'
 
 const EXAMPLE_COUNT = 3
+const LABEL_ASIDE = /[,(]/
 
 export const findField = (graph: Graph, id: string | undefined): Field | undefined => graph.fields.find((field) => field.id === id)
 export const formTitle = (graph: Graph, id: string | undefined): string => graph.forms.find((form) => form.id === id)?.title ?? ''
@@ -50,7 +51,13 @@ export const describeQuestion = (language: Language, graph: Graph, question: Que
   return copy.conflict(copy.entity[field.entity], many, question.candidates.length, value, newest.evidence[0]?.documentName ?? '')
 }
 
+/** "Phone of guardian (father)" is said as "phone of guardian". */
+const shortLabel = (label: string): string => (label.split(LABEL_ASIDE)[0] ?? label).trim().toLowerCase()
+
 export const describeSharePlan = (copy: Copy, graph: Graph, { recipient, hiddenFieldIds }: SharePlan): string => {
-  const labels = [...new Set(hiddenFieldIds.map((id) => findField(graph, id)?.label.toLowerCase()).filter((label) => label !== undefined))]
+  const hidden = hiddenFieldIds.map((id) => findField(graph, id)).filter((field) => field !== undefined)
+  const isSensitive = (field: Field): boolean => SENSITIVE_CATEGORIES.includes(CATEGORY_BY_ATTRIBUTE[field.attribute])
+  const mostSensitiveFirst = hidden.toSorted((a, b) => Number(isSensitive(b)) - Number(isSensitive(a)))
+  const labels = [...new Set(mostSensitiveFirst.map((field) => shortLabel(field.label)))]
   return copy.sharePreview(recipient, hiddenFieldIds.length, copy.join(labels.slice(0, EXAMPLE_COUNT)))
 }

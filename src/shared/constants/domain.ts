@@ -33,6 +33,9 @@ export const CATEGORY_BY_ATTRIBUTE: Record<Attribute, Category> = {
   signature: 'consent', signedDate: 'consent', other: 'identity',
 }
 
+/** Named first when a copy hides something. */
+export const SENSITIVE_CATEGORIES: readonly Category[] = ['medical', 'financial']
+
 /** Only a person may fill these in. No agent ever writes to them. */
 export const MANUAL_ATTRIBUTES: readonly Attribute[] = ['signature', 'signedDate']
 
