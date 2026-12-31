@@ -1,8 +1,8 @@
-import { execFile } from 'node:child_process'
 import { FOLDERS } from '../../shared/constants/paths.ts'
 import {
   type KindsFor, type Progress, type Result, ResultSchema, type TaskInput, type TaskOutput, TASKS, TaskSchema, type WorkerName,
 } from '../../shared/contracts/task.ts'
+import { createVigil } from '../awake.ts'
 import type { Config } from '../config.ts'
 import { readJson, writeJson } from '../store/json.ts'
 import type { FileStore } from '../store/types.ts'
@@ -14,17 +14,9 @@ export type Handlers<W extends WorkerName> = {
 }
 type AnyHandler = (input: unknown, report: Report) => Promise<unknown>
 
-const MINUTE_MS = 60_000
-const KEEP_AWAKE = { command: 'sprite-env', args: ['keep-awake', '--for'] } as const
-
-/** Sprites sleep when idle. This holds one awake while there is a conversation going on. */
-const keepAwake = (minutes: number): void => {
-  execFile(KEEP_AWAKE.command, [...KEEP_AWAKE.args, `${minutes}m`], () => undefined)
-}
-
 export const createWorker = <W extends WorkerName>(agent: W, handlers: Handlers<W>, store: FileStore, config: Config) => {
   const finished = new Set<string>()
-  let awakeUntil = 0
+  const vigil = createVigil(config.AWAKE_MINUTES)
   let running: Promise<void> | null = null
   let again = false
   let timer: NodeJS.Timeout | undefined
@@ -91,7 +83,7 @@ export const createWorker = <W extends WorkerName>(agent: W, handlers: Handlers<
         if (again) {
           again = false
           void check()
-        } else if (Date.now() < awakeUntil) {
+        } else if (vigil.isAwake()) {
           timer = setTimeout(() => void check(), config.POLL_MS)
         }
       })
@@ -99,8 +91,7 @@ export const createWorker = <W extends WorkerName>(agent: W, handlers: Handlers<
   }
 
   const ring = (): void => {
-    if (awakeUntil - Date.now() < (config.AWAKE_MINUTES / 2) * MINUTE_MS) keepAwake(config.AWAKE_MINUTES)
-    awakeUntil = Date.now() + config.AWAKE_MINUTES * MINUTE_MS
+    vigil.extend()
     void check()
   }
 

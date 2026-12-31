@@ -1,6 +1,7 @@
 import { FILES } from '../../../shared/constants/paths.ts'
 import { type Language, PreferencesSchema, type SpokenLine, type View } from '../../../shared/contracts/session.ts'
 import { openQuestions } from '../../../shared/graph/facts.ts'
+import { createVigil } from '../../../platform/awake.ts'
 import type { Config } from '../../../platform/config.ts'
 import type { Llm } from '../../../platform/llm/index.ts'
 import type { Speech } from '../../../platform/speech/deepgram.ts'
@@ -28,6 +29,7 @@ export const createSession = async ({ store, tasks, llm, speech, config }: Parts
   const channel = createChannel({ graph, workspace, rate: preferences.rate, questionsLeft: openQuestions(graph, workspace).length })
   const { perform, reread, setActivity } = createCommands(channel, store, tasks, llm)
   const audio = new Map<string, Promise<Uint8Array>>()
+  const vigil = createVigil(config.AWAKE_MINUTES)
   let queue = Promise.resolve()
 
   channel.setLibrary(await loadLibrary(store))
@@ -77,6 +79,7 @@ export const createSession = async ({ store, tasks, llm, speech, config }: Parts
   }
 
   const tell = (sentence: string): Promise<void> => {
+    vigil.extend()
     channel.update({ heard: sentence })
     return enqueue(async () => {
       setActivity({ conductor: 'thinking' })
@@ -99,6 +102,7 @@ export const createSession = async ({ store, tasks, llm, speech, config }: Parts
 
   /** Looks at Box now and then. A replaced document leads to a preview, never to a silent change. */
   const watch = async (): Promise<void> => {
+    if (channel.hasListeners()) vigil.extend()
     if (!channel.hasListeners() || channel.state().busy) return
     const before = channel.library()
     const library = await loadLibrary(store)
