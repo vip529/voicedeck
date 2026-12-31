@@ -12,7 +12,7 @@ test('it fills what it knows, then asks one question at a time', async () => {
   await say(SAY.complete)
   assert.match(spoken(), /^54 of 71 boxes are filled\./)
   assert.equal(now().state.question?.kind, 'conflict')
-  assert.equal(now().lines.at(-1)?.view?.mode, 'focus')
+  assert.equal(now().lines.findLast(({ view }) => view !== null)?.view?.mode, 'focus')
   await say('yes', 'yes')
   assert.match(spoken(), /Nearest bus stop/)
   await say(SAY.busStop)
@@ -51,7 +51,7 @@ test('a Hindi walkthrough points at the signature box', async () => {
   await say(...finishForms, SAY.hindi)
   const { lines, graph } = now()
   assert.ok(lines.every(({ language }) => language === 'hi'))
-  const view = lines[1]?.view
+  const view = lines.filter((line) => line.view !== null)[0]?.view
   assert.equal(view?.mode === 'focus' && graph.fields.find(({ id }) => id === view.fieldId)?.attribute, 'signature')
 })
 

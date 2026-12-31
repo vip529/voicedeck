@@ -5,8 +5,13 @@ import { createId } from '../../../platform/tasks/names.ts'
 type Listener = (event: ServerEvent) => void
 
 const REMEMBERED_LINES = 60
+const SENTENCE_END = /(?<=[.?!।])\s+/
 
 export type Draft = { text: string; view?: View | null }
+
+/** Short lines are heard sooner and are easier to read. Only the first one moves the camera. */
+const bySentence = ({ text, view = null }: Draft): Required<Draft>[] =>
+  text.split(SENTENCE_END).filter((sentence) => sentence !== '').map((sentence, index) => ({ text: sentence, view: index === 0 ? view : null }))
 
 /** Holds what every open browser should see and hear, and tells them when it changes. */
 export const createChannel = (initial: { graph: Graph; workspace: Workspace; rate: number; questionsLeft: number }) => {
@@ -42,9 +47,9 @@ export const createChannel = (initial: { graph: Graph; workspace: Workspace; rat
       library = next
       send({ type: 'library', library })
     },
-    /** Each line is spoken in turn, and may move the camera when its turn comes. */
+    /** Each sentence is spoken in turn, and may move the camera when its turn comes. */
     say: (language: Language, drafts: readonly Draft[]): SpokenLine[] => {
-      latest = drafts.filter(({ text }) => text !== '').map(({ text, view = null }) => ({ id: createId(), text, language, view }))
+      latest = drafts.flatMap(bySentence).map(({ text, view }) => ({ id: createId(), text, language, view }))
       latest.forEach((line) => lines.set(line.id, line))
       for (const id of [...lines.keys()].slice(0, -REMEMBERED_LINES)) lines.delete(id)
       send({ type: 'say', lines: latest })
