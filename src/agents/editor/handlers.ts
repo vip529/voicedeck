@@ -62,9 +62,7 @@ export const createEditor = (store: FileStore): Handlers<'editor'> => {
     apply: async (changeSet, report) => {
       const [graph, workspace] = await loadBoth()
       if (workspace.undo.includes(changeSet.id)) return { workspace, changeSet }
-      const drafts = Object.fromEntries(graph.forms.map((form) => [form.id, workspace.status[form.id] === 'final' ? 'final' as const : 'draft' as const]))
-      const next = { ...MOVES.apply(workspace, changeSet), status: drafts }
-      return commit(changeSet, graph, next, report, writeJson(store, historyPath(changeSet.id), changeSet))
+      return commit(changeSet, graph, MOVES.apply(workspace, changeSet), report, writeJson(store, historyPath(changeSet.id), changeSet))
     },
     undo: (_input, report) => step('undo', report),
     redo: (_input, report) => step('redo', report),
