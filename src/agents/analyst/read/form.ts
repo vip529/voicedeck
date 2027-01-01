@@ -21,6 +21,8 @@ const [WHOLE] = FIELD_PARTS
 /** A long form is read in parts at the same time, which is faster and loses nothing. A box on a drawn page needs a longer answer. */
 const BOXES_AT_ONCE = { labels: 24, page: 12 } as const
 
+const sameRow = (box: Box, before: Box): boolean => box.field.rect.y === before.field.rect.y
+
 export const readForm = async (llm: Llm, about: string, file: StoredFile, bytes: Uint8Array): Promise<{ form: Form; fields: Field[] }> => {
   const document = openPdf(bytes)
   const lines = readLines(document)
@@ -60,7 +62,7 @@ export const readForm = async (llm: Llm, about: string, file: StoredFile, bytes:
       const size = pages[page]
       if (!size) return []
       const sketch = sketchPage(lines.filter((line) => line.page === page), own.map(({ name, field }) => ({ name, rect: field.rect })), size)
-      return inParts(own, BOXES_AT_ONCE.page).map((part) => readPage(part, sketch))
+      return inParts(own, BOXES_AT_ONCE.page, sameRow).map((part) => readPage(part, sketch))
     }),
   ])
   const meanings = new Map(readings.flat())

@@ -5,6 +5,7 @@ import { sketchPage } from '../src/agents/analyst/read/sketch.ts'
 import { openPdf, readForm, readLines, readPageSizes } from '../src/platform/pdf/read.ts'
 import { fillPdf } from '../src/platform/pdf/write.ts'
 import type { FieldPart } from '../src/shared/constants/domain.ts'
+import { inParts } from '../src/shared/utils/lists.ts'
 import { isPartOfName } from '../src/shared/utils/facts.ts'
 import { partOf } from '../src/shared/utils/parts.ts'
 import { PAPER_SETS, renderPapers } from './support/papers/index.ts'
@@ -28,6 +29,11 @@ describe('a real tax form', () => {
   it('knows a short way to write a name', () => {
     for (const short of ['Maya Torres', 'Maya E. Torres']) assert.ok(isPartOfName(short, 'Maya Elena Torres'), short)
     for (const other of ['M. Torres', 'Maya R. Torres', 'Daniel Torres']) assert.ok(!isPartOfName(other, 'Maya Elena Torres'), other)
+  })
+
+  it('never cuts a row of a table in two', () => {
+    assert.deepEqual(inParts([1, 1, 2, 2, 2, 3], 3, (row, before) => row === before), [[1, 1, 2, 2, 2], [3]])
+    assert.deepEqual(inParts([1, 2, 3], 2), [[1, 2], [3]])
   })
 
   it('draws a page whose boxes have no label of their own', () => {
