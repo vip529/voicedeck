@@ -1,4 +1,7 @@
 import { createAnalyst } from '../../src/agents/analyst/handlers.ts'
+import { createOutage } from '../../src/agents/conductor/outage/index.ts'
+import { createVoice } from '../../src/agents/conductor/session/voice.ts'
+import { createVigil } from '../../src/platform/awake.ts'
 import { createSession } from '../../src/agents/conductor/session/index.ts'
 import { createEditor } from '../../src/agents/editor/handlers.ts'
 import { readConfig } from '../../src/platform/config.ts'
@@ -18,14 +21,14 @@ export type Seen = { state: SessionState; graph: Graph; lines: SpokenLine[] }
 /** A whole conversation on one machine: real agents, a scripted model, and no sound. */
 export const startConversation = async () => {
   const { store } = await createWorld()
-  const handlers = { ...createAnalyst(store, scriptedLlm, PACKAGES.school.about), ...createEditor(store) }
+  const handlers = { ...createAnalyst({ store, llm: scriptedLlm, about: PACKAGES.school.about }), ...createEditor(store) }
   const tasks: TaskClient = {
     run: async (kind, input, onProgress = quiet) => {
       const handler = handlers[kind] as (input: TaskInput<TaskKind>, report: typeof onProgress) => Promise<unknown>
       return TASKS[kind].output.parse(await handler(input, onProgress)) as never
     },
   }
-  const session = await createSession({ id: 'school', store, tasks, llm: scriptedLlm, speech: mute, config: readConfig({}) })
+  const session = await createSession({ id: 'school', store, tasks, llm: scriptedLlm, speech: mute, voice: createVoice(mute), vigil: createVigil(1), outage: await createOutage(store, null), config: readConfig({}) })
   const seen: Partial<Seen> = {}
   session.listen((event) => {
     if (event.type === 'state') seen.state = event.state

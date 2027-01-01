@@ -23,7 +23,7 @@ export const createWorld = async (root?: FileStore) => {
   const store = root ? packageStore(root, 'school') : createDiskStore(await mkdtemp(join(tmpdir(), 'voicedeck-')))
   for (const form of FORMS) await store.write(`forms/${form.id}.pdf`, await renderForm(form, 'School'), MEDIA_TYPES.pdf)
   for (const source of SOURCES) await putSource(store, source)
-  return { store, analyst: createAnalyst(store, gradedLlm, PACKAGES.school.about), editor: createEditor(store) }
+  return { store, analyst: createAnalyst({ store, llm: gradedLlm, about: PACKAGES.school.about }), editor: createEditor(store) }
 }
 
 export const quiet = (): void => undefined

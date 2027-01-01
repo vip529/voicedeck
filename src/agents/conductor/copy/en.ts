@@ -82,5 +82,6 @@ export const en: Copy = {
   rate: 'Okay, like this.',
   backTo: 'Back to my question.',
   outOfUsage: (when) => sentences('Claude has used up its limit for now, so I cannot read or think.', when ? `It comes back ${when}.` : 'Please try again in a little while.', 'I changed nothing.'),
+  outOfMoney: 'VoiceDeck has used up its budget for now, so I cannot understand new sentences. Everything on the forms is still here to look at.',
   failed: 'Something went wrong, and I changed nothing. Please try again.',
 }

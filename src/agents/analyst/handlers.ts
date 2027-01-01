@@ -14,9 +14,12 @@ import { describeShare, PLAN_SHARE, ShareReadingSchema } from './prompts/plan-sh
 import { readForm } from './read/form.ts'
 import { settleEmergencyContact } from './read/emergency.ts'
 import { matchGaps } from './read/match.ts'
+import type { Readings } from './read/readings.ts'
 import { readSource } from './read/source.ts'
 
-export const createAnalyst = (store: FileStore, llm: Llm, about: string): Handlers<'analyst'> => {
+type Parts = { store: FileStore; llm: Llm; about: string; readings?: Readings }
+
+export const createAnalyst = ({ store, llm, about, readings }: Parts): Handlers<'analyst'> => {
   const load = async (file: StoredFile): Promise<Uint8Array> => {
     const bytes = await store.read(file.path)
     if (!bytes) throw new Error(`${file.path} is missing.`)
@@ -26,6 +29,13 @@ export const createAnalyst = (store: FileStore, llm: Llm, about: string): Handle
   /** Reads only what is new. Everything already understood is kept in Box and reused. */
   const refresh = async (report: Report): Promise<Graph> => {
     const [known, sourceFiles, formFiles] = await Promise.all([loadGraph(store), listPapers(store, 'documents'), listPapers(store, 'forms')])
+    const reading = await readings?.load([...sourceFiles, ...formFiles])
+    if (reading) {
+      reading.sources.forEach(({ id }) => report({ kind: 'sourceRead', id }))
+      reading.forms.forEach(({ id }) => report({ kind: 'formRead', id }))
+      await writeJson(store, FILES.graph, reading)
+      return reading
+    }
     const sources = await Promise.all(sourceFiles.map(async (file) => {
       const old = known.sources.find((source) => source.path === file.path && source.sha === file.sha)
       const read = old
@@ -48,7 +58,7 @@ export const createAnalyst = (store: FileStore, llm: Llm, about: string): Handle
       facts: mergeFindings(sources.flatMap(({ findings }) => findings)),
       fields: forms.flatMap(({ fields }) => fields),
     }))
-    await writeJson(store, FILES.graph, graph)
+    await Promise.all([writeJson(store, FILES.graph, graph), readings?.save([...sourceFiles, ...formFiles], graph)])
     return graph
   }
 

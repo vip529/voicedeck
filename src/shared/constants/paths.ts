@@ -10,12 +10,15 @@ export const FOLDERS = {
   shared: 'outputs/shared',
   verification: 'verification',
   memory: 'memory',
+  readings: 'readings',
 } as const
 
 export const FILES = {
   graph: `${FOLDERS.state}/graph.json`,
   workspace: `${FOLDERS.state}/workspace.json`,
   aside: `${FOLDERS.state}/aside.json`,
+  /** Belongs to all packages together. */
+  outage: `${FOLDERS.state}/outage.json`,
   preferences: `${FOLDERS.memory}/preferences.json`,
 } as const
 

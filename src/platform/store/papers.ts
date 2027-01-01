@@ -21,6 +21,13 @@ export const listPapers = async (store: FileStore, kind: FileKind): Promise<Stor
 export const setAside = async (store: FileStore, { path, sha }: Paper): Promise<void> =>
   writeJson(store, FILES.aside, [...await loadAside(store), { path, sha }])
 
+/** Clears the desk of everything else. */
+export const keepOnly = async (store: FileStore, papers: readonly Paper[]): Promise<void> => {
+  const [forms, documents] = await Promise.all([store.list(FOLDER_OF.forms), store.list(FOLDER_OF.documents)])
+  const others = [...forms, ...documents].filter((file) => !papers.some((paper) => same(paper, file)))
+  await writeJson(store, FILES.aside, others.map(({ path, sha }) => ({ path, sha })))
+}
+
 /** The same file was added again. */
 export const takeBack = async (store: FileStore, file: Paper): Promise<void> => {
   const aside = await loadAside(store)

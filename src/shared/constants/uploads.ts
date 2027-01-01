@@ -8,7 +8,7 @@ export const FOLDER_OF: Record<FileKind, string> = { forms: FOLDERS.forms, docum
 const MEGABYTE = 1024 * 1024
 
 /** More than this would not fit on the desk, or would take too long to read. */
-export const LIMITS = { bytes: 10 * MEGABYTE, pages: 12, files: { forms: 6, documents: 10 } satisfies Record<FileKind, number> } as const
+export const LIMITS = { bytes: 10 * MEGABYTE, audioBytes: 4 * MEGABYTE, pages: 12, files: { forms: 6, documents: 10 } satisfies Record<FileKind, number> } as const
 
 export const REFUSALS = ['notPdf', 'locked', 'noBoxes', 'noText', 'tooLarge', 'tooManyPages', 'tooMany'] as const
 export type Refusal = (typeof REFUSALS)[number]

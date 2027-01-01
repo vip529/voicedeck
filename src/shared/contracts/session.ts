@@ -31,6 +31,8 @@ export const SessionStateSchema = z.object({
   heard: z.string().nullable(),
   rate: z.number(),
   busy: z.boolean(),
+  /** The key behind the model has no money left. What is filled can still be seen, approved and undone. */
+  outOfMoney: z.boolean(),
 })
 
 export const LibraryFileSchema = z.object({ id: z.string(), name: z.string(), path: z.string(), sha: z.string() })
@@ -40,7 +42,9 @@ export const LibrarySchema = z.object({ forms: z.array(LibraryFileSchema), docum
 
 /** What the start screen shows of one package. */
 export const PackageSummarySchema = z.object({ id: z.enum(PACKAGE_IDS), library: LibrarySchema, started: z.boolean() })
-export const PackageListSchema = z.array(PackageSummarySchema)
+
+/** `isVisitor` is true for everyone but the owner of this VoiceDeck. */
+export const WelcomeSchema = z.object({ isVisitor: z.boolean(), packages: z.array(PackageSummarySchema) })
 
 /** The answer to an added file. It is kept only when there is no refusal. */
 export const UploadAnswerSchema = z.object({ refusal: z.enum(REFUSALS).nullable() })
@@ -61,6 +65,7 @@ export type View = z.infer<typeof ViewSchema>
 export type Activity = z.infer<typeof ActivitySchema>
 export type SessionState = z.infer<typeof SessionStateSchema>
 export type Library = z.infer<typeof LibrarySchema>
+export type Welcome = z.infer<typeof WelcomeSchema>
 export type PackageSummary = z.infer<typeof PackageSummarySchema>
 export type LibraryFile = z.infer<typeof LibraryFileSchema>
 export type SpokenLine = z.infer<typeof SpokenLineSchema>

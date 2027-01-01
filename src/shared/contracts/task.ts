@@ -28,7 +28,9 @@ export type TaskOutput<K extends TaskKind> = z.infer<(typeof TASKS)[K]['output']
 export type WorkerName = (typeof TASKS)[TaskKind]['agent']
 export type KindsFor<W extends WorkerName> = { [K in TaskKind]: (typeof TASKS)[K]['agent'] extends W ? K : never }[TaskKind]
 
-export const TaskSchema = z.object({ id: z.string(), packageId: z.enum(PACKAGE_IDS), kind: z.string(), createdAt: z.string(), input: z.unknown() })
+export const TaskSchema = z.object({ id: z.string(), desk: z.string().nullable().default(null), packageId: z.enum(PACKAGE_IDS), kind: z.string(), createdAt: z.string(), input: z.unknown() })
+
+export type Task = z.infer<typeof TaskSchema>
 
 export const PROGRESS_KINDS = ['sourceRead', 'formRead', 'formWritten'] as const
 
@@ -41,7 +43,7 @@ export const ResultSchema = z.object({
   output: z.unknown(),
   error: z.string().nullable(),
   /** Set when the model has nothing left for now. The date says when it does, if that is known. */
-  outOfUsage: z.object({ resumesAt: z.string().nullable() }).nullable().default(null),
+  outOfUsage: z.object({ resumesAt: z.string().nullable(), outOfMoney: z.boolean().default(false) }).nullable().default(null),
   finishedAt: z.string().nullable(),
 })
 

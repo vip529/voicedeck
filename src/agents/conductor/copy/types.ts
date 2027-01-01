@@ -50,6 +50,7 @@ export type Copy = {
   failed: string
   /** `when` is ready to be spoken, such as "today at 6:30 am". */
   outOfUsage: (when: string | null) => string
+  outOfMoney: string
   rate: string
   backTo: string
 }

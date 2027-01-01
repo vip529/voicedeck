@@ -13,11 +13,13 @@ import { Ripple } from './Ripple.tsx'
 import { Stage } from './Stage.tsx'
 import { StartGate } from './StartGate.tsx'
 import { Status, type TalkState } from './Status.tsx'
+import { Suggestion } from './Suggestion.tsx'
 import { TopBar } from './TopBar.tsx'
 import { UI } from '../copy/en.ts'
 import { FRAME, PAPER } from '../layout/constants.ts'
 import { isCompact, layOut, packageFloor, type Pose } from '../layout/poses.ts'
 import { boxesOf } from '../lib/boxes.ts'
+import { TooBusy } from '../lib/api.ts'
 import { useClient } from '../state/client.ts'
 import type { useAudio } from '../state/use-audio.ts'
 import { useMicrophone } from '../state/use-microphone.ts'
@@ -42,14 +44,21 @@ const fadedPaths = ({ forms, documents }: Library, { preview, share, report }: S
 const dim = (poses: ReadonlyMap<string, Pose>, faded: ReadonlyMap<string, number>): Map<string, Pose> =>
   new Map([...poses].map(([path, pose]) => [path, { ...pose, opacity: Math.min(pose.opacity, faded.get(path) ?? 1) }]))
 
-const reportProblem = (error: unknown): void => console.error('That did not reach VoiceDeck:', error)
-
-type Props = { sound: ReturnType<typeof useAudio>; onLeave: () => void }
+type Props = { sound: ReturnType<typeof useAudio>; suggestions: readonly string[]; onLeave: () => void }
 
 /** One package of papers. It moves by itself while someone talks. */
-export const Desk = ({ sound, onLeave }: Props) => {
+export const Desk = ({ sound, suggestions, onLeave }: Props) => {
   const { sendText } = useClient()
-  const tell = (sentence: string): void => void sendText(sentence).catch(reportProblem)
+  const [suggested, setSuggested] = useState(0)
+  const [tooBusy, setTooBusy] = useState(false)
+  const reportProblem = useCallback((error: unknown): void => {
+    console.error('That did not reach VoiceDeck:', error)
+    setTooBusy(error instanceof TooBusy)
+  }, [])
+  const tell = (sentence: string): void => {
+    setTooBusy(false)
+    void sendText(sentence).catch(reportProblem)
+  }
   const { connected, library, graph, state, lines } = useSession()
   const screen = useScreen()
   const [view, show] = useView(state?.view, Boolean(state?.preview ?? state?.share ?? state?.question))
@@ -91,6 +100,7 @@ export const Desk = ({ sound, onLeave }: Props) => {
     if (state.activity.analyst === 'reading') return 'reading'
     if (state.activity.editor === 'writing') return 'writing'
     if (state.busy) return 'thinking'
+    if (state.outOfMoney) return 'outOfMoney'
     return muted || !audio?.stream ? 'muted' : 'listening'
   })()
   const floor = packageFloor(library.forms.length, screen)
@@ -98,8 +108,9 @@ export const Desk = ({ sound, onLeave }: Props) => {
   const shownPoses = dim(poses, view.mode === 'package' ? fadedPaths(library, state) : new Map())
   const focusPose = view.mode === 'focus' ? poses.get(library.forms.find(({ id }) => id === view.formId)?.path ?? '') : undefined
   const waiting = state.busy && !speaker.speaking && state.heard !== null
-  const caption = !audio ? { text: UI.start.hint, language: 'en' } : waiting ? { text: UI.heard(state.heard ?? ''), language: '' } : speaker.line ?? lines.at(-1) ?? { text: UI.opening, language: 'en' }
+  const caption = !audio ? { text: UI.start.hint, language: 'en' } : tooBusy ? { text: UI.tooBusy, language: 'en' } : waiting ? { text: UI.heard(state.heard ?? ''), language: '' } : speaker.line ?? lines.at(-1) ?? { text: UI.opening, language: 'en' }
   const fresh = graph.fields.length === 0 && !state.busy
+  const suggestion = suggestions[suggested]
   const asking = state.preview !== null || state.share !== null || Boolean(state.question?.suggestion)
 
   return (
@@ -127,6 +138,12 @@ export const Desk = ({ sound, onLeave }: Props) => {
           <motion.div key={caption.text} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={FADE}>
             <Caption text={caption.text} language={caption.language} quiet={waiting} speaking={speaker.speaking} progress={speaker.progress} />
           </motion.div>
+          {audio && suggestion && !fresh && !asking && !state.busy && !speaker.speaking && !state.outOfMoney && (
+            <Suggestion sentence={suggestion} onSay={() => {
+              setSuggested((now) => now + 1)
+              tell(suggestion)
+            }} />
+          )}
         </div>
         {audio
           ? (

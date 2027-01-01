@@ -25,7 +25,7 @@ export const createChannel = (initial: { library: Library; graph: Graph; workspa
   const fresh: SessionState = {
     workspace: initial.workspace, preview: null, share: null, question: null, questionsLeft: initial.questionsLeft, report: null,
     view: { mode: 'package' }, activity: { conductor: 'idle', analyst: 'idle', editor: 'idle' },
-    read: { sources: [], forms: [] }, heard: null, rate: initial.rate, busy: false,
+    read: { sources: [], forms: [] }, heard: null, rate: initial.rate, busy: false, outOfMoney: false,
   }
 
   let state = fresh
@@ -58,7 +58,7 @@ export const createChannel = (initial: { library: Library; graph: Graph; workspa
     restart: (blank: Graph, workspace: Workspace): void => {
       read = blank
       graph = blank
-      state = { ...fresh, workspace, questionsLeft: 0, rate: state.rate }
+      state = { ...fresh, workspace, questionsLeft: 0, rate: state.rate, outOfMoney: state.outOfMoney }
       latest = []
       send({ type: 'graph', graph })
       send({ type: 'state', state })

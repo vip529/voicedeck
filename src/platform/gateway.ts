@@ -2,7 +2,7 @@ import { z } from 'zod'
 import type { Config } from './config.ts'
 import { request } from './http.ts'
 
-const PROVIDERS = { box: 'BOX_URL', deepgram: 'DEEPGRAM_URL', anthropic: 'ANTHROPIC_URL' } as const satisfies Record<string, keyof Config>
+const PROVIDERS = { box: 'BOX_URL', deepgram: 'DEEPGRAM_URL', anthropic: 'ANTHROPIC_URL', resend: 'RESEND_URL' } as const satisfies Record<string, keyof Config>
 
 export type Provider = keyof typeof PROVIDERS
 

@@ -10,6 +10,9 @@ export const createId = (): string => {
   return `${last.toString().padStart(ID_WIDTH, '0')}-${Math.random().toString(36).slice(2, 7)}`
 }
 
+/** When it was made, in milliseconds. */
+export const timeOfId = (id: string): number => Number(id.slice(0, ID_WIDTH))
+
 const suffix = (agent: WorkerName): string => `.${agent}${EXTENSIONS.json}`
 
 export const taskPath = (id: string, agent: WorkerName): string => `${FOLDERS.tasks}/${id}${suffix(agent)}`

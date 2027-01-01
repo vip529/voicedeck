@@ -1,6 +1,8 @@
 import type { Activity } from '../../shared/contracts/session.ts'
 import type { AgentName } from '../../platform/config.ts'
 import type { KeptField } from '../../shared/contracts/change.ts'
+import type { ExampleId } from '../../shared/constants/examples.ts'
+import type { PackageId } from '../../shared/constants/packages.ts'
 import type { Purpose } from '../../shared/contracts/document.ts'
 import type { PrivacyCheck } from '../../shared/contracts/share.ts'
 import { type FileKind, LIMITS, type Refusal } from '../../shared/constants/uploads.ts'
@@ -20,6 +22,22 @@ export const UI = {
     open: 'Fill these forms',
     needsForm: 'Add at least one form to begin.',
   },
+  /** Strangers see this. What they add is theirs alone, but it is still a hackathon demo. */
+  visitor: 'This desk is only yours, and no other visitor can open it. It is a demo, so made-up papers are best.',
+  examples: {
+    title: 'No papers at hand? Put a ready set on the desk:',
+    another: 'Or try a ready set:',
+    names: { 'us-tax': 'US tax return', 'flat-move': 'Flat move', 'mountain-trek': 'Mountain trek', 'new-job': 'New job' } satisfies Record<ExampleId, string>,
+    question: (name: string) => `Replace your papers with “${name}”?`,
+    yes: 'Yes, replace them', no: 'No, keep mine',
+    working: (name: string) => `Putting “${name}” on the desk`,
+    failed: 'That did not work. Please try again.',
+  },
+  suggestions: {
+    title: 'Try saying',
+    school: ['Change my phone number everywhere to 90000 77123, but not where I am an emergency contact.', 'Make a copy for the bus operator without anything medical or financial.', 'Explain to my mother in Hindi what is left.'],
+    own: ['What is still left to do?', 'Where do I sign?'],
+  } satisfies { title: string } & Record<PackageId, readonly string[]>,
   zones: {
     forms: { title: 'Forms to fill', hint: 'PDFs with boxes you can type in' },
     documents: { title: 'Documents to read from', hint: 'Bills, letters, contracts, anything with your details' },
@@ -45,6 +63,7 @@ export const UI = {
   },
   startOver: { offer: 'Start over', question: 'Clear every answer?', yes: 'Yes, clear them', no: 'No, keep them', clearing: 'Clearing' },
   offline: 'Reconnecting',
+  tooBusy: 'That was a lot in one hour. Please try again a little later.',
   agents: { conductor: 'Conductor', analyst: 'Analyst', editor: 'Editor' } satisfies Record<AgentName, string>,
   activity: {
     idle: '', thinking: 'thinking', reading: 'reading', planning: 'choosing what to hide',
@@ -80,6 +99,7 @@ export const UI = {
     writing: 'Writing on the forms',
     speaking: 'VoiceDeck is speaking. Your turn is next',
     paused: 'Paused',
+    outOfMoney: 'VoiceDeck has used up its budget for now. You can still open every form',
     muted: 'The microphone is off. Type below, or press the microphone',
   },
   dock: {

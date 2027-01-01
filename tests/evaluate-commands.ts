@@ -1,6 +1,6 @@
 import { type Command, describeSituation, INTERPRET, InterpretationSchema } from '../src/agents/conductor/prompts/command.ts'
 import { PACKAGES } from '../src/shared/constants/packages.ts'
-import { readConfig } from '../src/platform/config.ts'
+import { loadConfig } from '../src/platform/config.ts'
 import { createLlm } from '../src/platform/llm/index.ts'
 import { type Seen, startConversation } from './support/conversation.ts'
 import { SAY } from './support/scripted-llm.ts'
@@ -8,7 +8,7 @@ import { SAY } from './support/scripted-llm.ts'
 type Check = readonly [sentence: string, expected: (command: Command) => boolean]
 
 const TOGETHER = 4
-const config = readConfig()
+const config = loadConfig()
 const is = (...actions: Command['action'][]) => ({ action }: Command): boolean => actions.includes(action)
 const FILL = 'Complete all 5 applications using my existing documents. Ask me only what you do not know.'
 

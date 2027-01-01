@@ -1,14 +1,14 @@
-import type { PackageId } from '../../shared/constants/packages.ts'
 import { FOLDERS } from '../../shared/constants/paths.ts'
 import {
-  type KindsFor, type Progress, type Result, ResultSchema, type TaskInput, type TaskOutput, TASKS, TaskSchema, type WorkerName,
+  type KindsFor, type Progress, type Result, ResultSchema, type TaskInput, type TaskOutput, TASKS, type Task, TaskSchema, type WorkerName,
 } from '../../shared/contracts/task.ts'
 import { createVigil } from '../awake.ts'
 import type { Config } from '../config.ts'
 import { OutOfUsage } from '../llm/out-of-usage.ts'
 import { readJson, writeJson } from '../store/json.ts'
+import type { Place } from '../store/desks.ts'
 import type { FileStore } from '../store/types.ts'
-import { resultPath, taskIdFor, taskPath } from './names.ts'
+import { resultPath, taskIdFor, taskPath, timeOfId } from './names.ts'
 
 export type Report = (progress: Progress) => void
 export type Handlers<W extends WorkerName> = {
@@ -16,16 +16,17 @@ export type Handlers<W extends WorkerName> = {
 }
 type AnyHandler = (input: unknown, report: Report) => Promise<unknown>
 
-export const createWorker = <W extends WorkerName>(agent: W, packages: Record<PackageId, Handlers<W>>, store: FileStore, config: Config) => {
-  const finished = new Set<string>()
+/** Tasks for one desk are done one after another. Desks do not wait for each other. */
+export const createWorker = <W extends WorkerName>(agent: W, handlersAt: (place: Place) => Handlers<W>, store: FileStore, config: Config) => {
+  const taken = new Set<string>()
+  const lanes = new Map<string, Promise<void>>()
   const vigil = createVigil(config.AWAKE_MINUTES)
   let running: Promise<void> | null = null
   let again = false
   let timer: NodeJS.Timeout | undefined
 
-  const perform = async (id: string): Promise<void> => {
-    const task = await readJson(store, taskPath(id, agent), TaskSchema)
-    if (!task) return
+  const perform = async (task: Task): Promise<void> => {
+    const { id } = task
     const progress: Progress[] = []
     let writing = Promise.resolve()
     const save = (patch: Partial<Result>): Promise<void> => {
@@ -40,7 +41,7 @@ export const createWorker = <W extends WorkerName>(agent: W, packages: Record<Pa
     }
     const started = Date.now()
     try {
-      const handlers = packages[task.packageId]
+      const handlers = handlersAt(task)
       const isKnown = (kind: string): kind is Extract<KindsFor<W>, string> => Object.hasOwn(handlers, kind)
       if (!isKnown(task.kind)) throw new Error(`${agent} cannot do "${task.kind}".`)
       const handler = handlers[task.kind] as AnyHandler
@@ -50,7 +51,7 @@ export const createWorker = <W extends WorkerName>(agent: W, packages: Record<Pa
       console.error(`${task.kind} ${id} failed:`, error)
       await finish({
         status: 'failed', error: error instanceof Error ? error.message : String(error),
-        outOfUsage: error instanceof OutOfUsage ? { resumesAt: error.resumesAt } : null,
+        outOfUsage: error instanceof OutOfUsage ? { resumesAt: error.resumesAt, outOfMoney: error.outOfMoney } : null,
       })
     }
     console.log(`${task.kind} ${id} took ${Date.now() - started} ms`)
@@ -58,20 +59,30 @@ export const createWorker = <W extends WorkerName>(agent: W, packages: Record<Pa
 
   /** A result marked "working" belongs to a worker that died, so the task is done again. */
   const isFinished = async (id: string, resultPaths: Set<string>): Promise<boolean> => {
-    if (finished.has(id)) return true
     if (!resultPaths.has(resultPath(id))) return false
     const result = await readJson(store, resultPath(id), ResultSchema)
     return result !== null && result.status !== 'working'
   }
 
+  const queue = (task: Task): void => {
+    const lane = `${task.desk}/${task.packageId}`
+    const work = (lanes.get(lane) ?? Promise.resolve()).then(() => perform(task))
+      .catch((error: unknown) => console.error(`The result of ${task.id} was not saved:`, error))
+      .finally(() => { if (lanes.get(lane) === work) lanes.delete(lane) })
+    lanes.set(lane, work)
+  }
+
   const sweep = async (): Promise<void> => {
     const [tasks, done] = await Promise.all([store.list(FOLDERS.tasks), store.list(FOLDERS.results)])
-    const ids = tasks.map((file) => taskIdFor(file.name, agent)).filter((id): id is string => id !== null && !finished.has(id)).sort()
+    // Nobody waits for an older task any more.
+    const oldest = Date.now() - config.TASK_TIMEOUT_MS
+    const ids = tasks.map((file) => taskIdFor(file.name, agent)).filter((id): id is string => id !== null && !taken.has(id) && timeOfId(id) > oldest).sort()
     if (ids.length === 0) return
     const results = new Set(done.map((file) => file.path))
     for (const id of ids) {
-      if (!(await isFinished(id, results))) await perform(id)
-      finished.add(id)
+      const task = (await isFinished(id, results)) ? null : await readJson(store, taskPath(id, agent), TaskSchema)
+      taken.add(id)
+      if (task) queue(task)
     }
   }
 
@@ -89,7 +100,7 @@ export const createWorker = <W extends WorkerName>(agent: W, packages: Record<Pa
           again = false
           void check()
         } else if (vigil.isAwake()) {
-          timer = setTimeout(() => void check(), config.POLL_MS)
+          timer = setTimeout(() => void check(), config.POLL_MS).unref()
         }
       })
     return running

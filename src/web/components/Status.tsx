@@ -11,6 +11,7 @@ const LOOK: Record<TalkState, { text: string; dot: string }> = {
   writing: { text: 'text-quiet', dot: '' },
   speaking: { text: 'text-quiet', dot: 'bg-ink' },
   paused: { text: 'text-quiet', dot: 'bg-faint' },
+  outOfMoney: { text: 'text-unsure', dot: 'bg-unsure' },
   muted: { text: 'text-unsure', dot: 'bg-unsure' },
 }
 

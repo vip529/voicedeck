@@ -9,6 +9,8 @@
     "conductor": "node src/agents/conductor/main.ts",
     "analyst": "node src/agents/analyst/main.ts",
     "editor": "node src/agents/editor/main.ts",
+    "stage": "node tests/support/stage.ts",
+    "local": "vite build && node tests/support/stage.ts --real-model",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "evaluate:reading": "node tests/evaluate-reading.ts",

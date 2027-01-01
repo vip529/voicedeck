@@ -1,10 +1,10 @@
-import type { PackageId } from '../../shared/constants/packages.ts'
 import { FOLDERS } from '../../shared/constants/paths.ts'
 import { type Progress, ResultSchema, type TaskInput, type TaskKind, type TaskOutput, TASKS, type WorkerName } from '../../shared/contracts/task.ts'
 import type { Config } from '../config.ts'
 import { request, sleep } from '../http.ts'
 import { OutOfUsage } from '../llm/out-of-usage.ts'
 import { readJson, writeJson } from '../store/json.ts'
+import type { Place } from '../store/desks.ts'
 import type { FileStore } from '../store/types.ts'
 import { createId, resultPath, taskPath } from './names.ts'
 
@@ -14,8 +14,8 @@ export type TaskClient = {
   run: <K extends TaskKind>(kind: K, input: TaskInput<K>, onProgress?: (progress: Progress) => void) => Promise<TaskOutput<K>>
 }
 
-/** `store` is the whole Box folder. Tasks of every package wait in one place, so one bell is enough. */
-export const createTaskClient = (store: FileStore, config: Config, packageId: PackageId): TaskClient => {
+/** `store` is the whole Box folder. Tasks from every desk wait in one place, so one bell is enough. */
+export const createTaskClient = (store: FileStore, config: Config, place: Place): TaskClient => {
   const bells: Record<WorkerName, string> = { analyst: config.ANALYST_BELL, editor: config.EDITOR_BELL }
 
   /** The bell carries no data. It only wakes the Sprite so that it looks in Box now. */
@@ -32,7 +32,7 @@ export const createTaskClient = (store: FileStore, config: Config, packageId: Pa
     const id = createId()
     const path = resultPath(id)
     const awake = ring(agent)
-    await writeJson(store, taskPath(id, agent), { id, packageId, kind, createdAt: new Date().toISOString(), input })
+    await writeJson(store, taskPath(id, agent), { id, ...place, kind, createdAt: new Date().toISOString(), input })
     await awake
     void ring(agent)
 
@@ -46,7 +46,7 @@ export const createTaskClient = (store: FileStore, config: Config, packageId: Pa
         sha = file.sha
         result.progress.slice(seen).forEach((step) => onProgress?.(step))
         seen = result.progress.length
-        if (result.outOfUsage) throw new OutOfUsage(result.outOfUsage.resumesAt)
+        if (result.outOfUsage) throw new OutOfUsage(result.outOfUsage.resumesAt, result.outOfUsage.outOfMoney)
         if (result.status === 'failed') throw new Error(result.error ?? `${kind} failed`)
         if (result.status === 'done') return output.parse(result.output) as TaskOutput<typeof kind>
       }

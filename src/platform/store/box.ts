@@ -7,6 +7,8 @@ const API = '/2.0'
 const UPLOAD = '/upload/files'
 const ROOT_FOLDER = '0'
 const PAGE_SIZE = 1000
+/** Enough for the papers of the desks in use. */
+const REMEMBERED_FILES = 400
 const STATUS = { notFound: 404, conflict: 409 } as const
 
 const ItemSchema = z.object({ id: z.string(), type: z.string(), name: z.string(), sha1: z.string().nullish() })
@@ -67,8 +69,27 @@ export const createBoxStore = async (base: string, rootName: string): Promise<Fi
     return pending
   }
 
+  /** Looking for something must not leave empty folders behind, and is quicker this way for someone who just arrived. */
+  const findFolder = async (path: string): Promise<string | null> => {
+    if (path === '' || folderIds.has(path)) return folderId(path)
+    const { folder, name } = split(path)
+    const parent = await findFolder(folder)
+    const id = parent && (await listItems(parent)).find((item) => item.type === 'folder' && item.name === name)?.id
+    if (!id) return null
+    folderIds.set(path, Promise.resolve(id))
+    return id
+  }
+
+  const remember = (path: string, sha: string, bytes: Uint8Array): void => {
+    contents.delete(path)
+    contents.set(path, { sha, bytes })
+    for (const old of [...contents.keys()].slice(0, -REMEMBERED_FILES)) contents.delete(old)
+  }
+
   const list = async (folder: string): Promise<StoredFile[]> => {
-    const items = await listItems(await folderId(folder))
+    const id = await findFolder(folder)
+    if (!id) return []
+    const items = await listItems(id)
     return items.filter((item) => item.type === 'file').map((item) => {
       const path = `${folder}/${item.name}`
       fileIds.set(path, item.id)
@@ -102,7 +123,7 @@ export const createBoxStore = async (base: string, rootName: string): Promise<Fi
       if (sha1 === known.sha) return known.bytes
     }
     const bytes = new Uint8Array(await (await request(`${base}${API}/files/${id}/content`)).arrayBuffer())
-    contents.set(path, { sha: createHash('sha1').update(bytes).digest('hex'), bytes })
+    remember(path, createHash('sha1').update(bytes).digest('hex'), bytes)
     return bytes
   }
 
@@ -138,7 +159,7 @@ export const createBoxStore = async (base: string, rootName: string): Promise<Fi
         item = await upload(path, id, bytes, type)
       }
       fileIds.set(path, item.id)
-      if (item.sha1) contents.set(path, { sha: item.sha1, bytes })
+      if (item.sha1) remember(path, item.sha1, bytes)
       return { name: item.name, path, sha: item.sha1 ?? '' }
     },
   }

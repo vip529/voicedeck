@@ -8,10 +8,22 @@ import { type Completion, tiersOf } from './types.ts'
 const MESSAGES_PATH = '/v1/messages'
 const API_VERSION = '2023-06-01'
 const TOO_MANY_REQUESTS = 429
-const MAX_TOKENS = 8_000
+/** A key without money left, or at its own spending limit, is refused like any bad request. Only the words tell. */
+const SAYS_SPENT = /usage limit|spend limit|credit balance/i
+const MAX_TOKENS = 16_000
 const TOOL_NAME = 'answer'
 
+/** These models choose their own tool, so the prompt has to ask for it. */
+const ANSWER_WITH_TOOL = `Give your answer only by calling the tool "${TOOL_NAME}", exactly once.`
+
 const ResponseSchema = z.object({ content: z.array(z.object({ type: z.string(), input: z.unknown().optional() })) })
+
+/** Says what really went wrong. There is no other provider to turn to, on purpose. */
+export const explainRefusal = (error: unknown): unknown => {
+  if (!(error instanceof HttpError)) return error
+  if (SAYS_SPENT.test(error.message)) return new OutOfUsage(null, true)
+  return error.status === TOO_MANY_REQUESTS ? new OutOfUsage(null) : error
+}
 
 export const createAnthropic = async (config: Config): Promise<Completion> => {
   const base = await findConnector(config, 'anthropic')
@@ -23,12 +35,12 @@ export const createAnthropic = async (config: Config): Promise<Completion> => {
       timeoutMs,
       headers: { 'content-type': 'application/json', 'anthropic-version': API_VERSION },
       body: JSON.stringify({
-        model, max_tokens: MAX_TOKENS, system, messages: [{ role: 'user', content: prompt }],
+        model, max_tokens: MAX_TOKENS, system: `${system}\n\n${ANSWER_WITH_TOOL}`, messages: [{ role: 'user', content: prompt }],
         tools: [{ name: TOOL_NAME, description: 'Give the answer.', input_schema: jsonSchema }],
-        tool_choice: { type: 'tool', name: TOOL_NAME },
+        tool_choice: { type: 'auto' },
       }),
     }).catch((error: unknown) => {
-      throw error instanceof HttpError && error.status === TOO_MANY_REQUESTS ? new OutOfUsage(null) : error
+      throw explainRefusal(error)
     })
     const { content } = ResponseSchema.parse(await response.json())
     return content.find((block) => block.type === 'tool_use')?.input

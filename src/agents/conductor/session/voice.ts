@@ -1,7 +1,8 @@
 import type { Language } from '../../../shared/contracts/session.ts'
 import type { Speech } from '../../../platform/speech/deepgram.ts'
 
-const REMEMBERED_SOUNDS = 120
+/** Shared by every desk, because most sentences are the same everywhere. */
+const REMEMBERED_SOUNDS = 400
 
 /** Turns sentences into sound, and remembers them. A sentence prepared in advance is heard without a pause. */
 export const createVoice = (speech: Speech) => {

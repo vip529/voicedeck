@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createAnalyst } from '../src/agents/analyst/handlers.ts'
 import { createEditor } from '../src/agents/editor/handlers.ts'
-import { readConfig } from '../src/platform/config.ts'
+import { loadConfig } from '../src/platform/config.ts'
 import { createLlm } from '../src/platform/llm/index.ts'
 import { createDiskStore } from '../src/platform/store/disk.ts'
 import { loadGraph } from '../src/platform/store/state.ts'
@@ -26,7 +26,7 @@ const papers = await renderPapers(PAPER_SETS[setId])
 for (const kind of FILE_KINDS) for (const [name, bytes] of papers[kind]) await store.write(`${FOLDER_OF[kind]}/${name}`, bytes, MEDIA_TYPES.pdf)
 
 const started = Date.now()
-const { changeSet } = await createAnalyst(store, await createLlm(readConfig()), PACKAGES.own.about).complete({}, quiet)
+const { changeSet } = await createAnalyst({ store, llm: await createLlm(loadConfig()), about: PACKAGES.own.about }).complete({}, quiet)
 const { fields, facts, forms } = await loadGraph(store)
 console.log(`Read in ${((Date.now() - started) / 1000).toFixed(1)} s. Left out: ${forms.map(({ id, leftOut }) => `${id} ${leftOut}`).join(', ')}`)
 for (const field of fields) {

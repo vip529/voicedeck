@@ -57,7 +57,7 @@ Try them yourself: the papers, and what to say, are in [`examples`](examples). E
 
 ## Bring your own papers
 
-Add up to 6 forms and 10 documents on the start screen: PDFs with boxes you can type in, and PDFs with text, such as letters, bills and contracts. Each can be up to 10 MB, and a form can have 12 pages. Or open the school sample and start talking.
+Add up to 6 forms and 10 documents on the start screen: PDFs with boxes you can type in, and PDFs with text, such as letters, bills and contracts. Each can be up to 10 MB, and a form can have 12 pages. No papers at hand? Put a ready set on the desk with one press, such as the US tax return, or open the school sample and start talking.
 
 ## Why it is an agent
 
@@ -82,7 +82,7 @@ The agents never send each other data. They leave files in Box, and ring a doorb
 | `history/` | Every change, so any of them can be undone | Editor |
 | `outputs/`, `verification/` | Filled forms, redacted copies, and the checks those copies passed | Editor |
 
-Your own papers are in `my-papers/` and the sample is in `school-sample/`, so they never mix. The tasks of both wait in one place.
+Every visitor gets a private desk, in a folder of its own under `visitors/`. Only the browser that first got it can open it. Each desk has its own papers and its own copy of the school sample, so two people can use VoiceDeck at the same time without seeing each other. Ready papers are read once and shared as `readings/`, and papers that someone adds never are.
 
 ## Rules it keeps
 
@@ -101,25 +101,36 @@ Your own papers are in `my-papers/` and the sample is in `school-sample/`, so th
 
 ## Run it
 
-You need Node 22.18 or later. The tests need no accounts:
+### On your own computer, with your Claude plan
+
+You need Node 22.18 or later, and [Claude Code](https://code.claude.com/docs) signed in.
 
 ```sh
 npm install
-npm test
-node tests/support/stage.ts   # the whole app on localhost:8080, with a scripted model and no sound
+npm run local     # the whole app on http://localhost:8080
 ```
 
-On Fly.io:
+This runs all three agents on your computer, with a fresh copy of the sample each time. It needs no Sprites, Box, Deepgram or API key. There is no sound, so you type instead of talking. `npm run stage` does the same with a scripted model, and `npm test` needs no model at all.
+
+### On Fly.io, with an API key
 
 1. Create three Sprites: `voicedeck-conductor`, `voicedeck-analyst` and `voicedeck-editor`.
-2. Give all three the Box connector, and the Conductor the Deepgram connector.
+2. Give all three the Box connector, the Conductor also Deepgram, and the Conductor and the Analyst also Anthropic.
 3. Clone this repository and run `npm install` on each. On the Conductor, also run `npm run build`.
-4. On each, start its agent as the service `http` on port 8080: `node src/agents/<agent>/main.ts`.
-5. Let the Conductor reach the services of the other two.
-6. Sign in to Claude Code on the Conductor and the Analyst, or set `LLM=anthropic` and add an Anthropic connector.
+4. On the Conductor and the Analyst, write `LLM=anthropic` into a file named `.env`. On the Conductor, add `DESKS=everyone`.
+5. On each, start its agent as the service `http` on port 8080: `node src/agents/<agent>/main.ts`.
+6. Let the Conductor reach the services of the other two.
 7. Run `npm run samples` once to put the sample family's papers in Box.
 
-Keep the Conductor private. Whoever opens it can read the documents.
+Make only the Conductor public, and only with `DESKS=everyone`. Without it, whoever opens the address sits at the owner's desk.
+
+### Switching between the two
+
+`LLM` decides who pays, and nothing else changes: `claude-code` is your plan, `anthropic` is the key. Change it in `.env` and run `sprite-env services restart http`. There is no fallback from one to the other.
+
+### When the money runs out
+
+VoiceDeck says so, and the forms stay open to look at. To get one mail each time it happens, give the Conductor the Resend connector and set `ALERT_EMAIL` in its `.env`. Once there is money again, VoiceDeck goes on by itself.
 
 To repeat the tests above with the real model, on the Analyst:
 
@@ -130,13 +141,17 @@ npm run evaluate:papers us-tax          # or flat-move, mountain-trek, new-job
 
 ## Settings
 
-Every setting is an environment variable with a default in [`src/platform/config.ts`](src/platform/config.ts).
+Every setting is an environment variable, or a line in `.env`, with a default in [`src/platform/config.ts`](src/platform/config.ts). [`.env.example`](.env.example) has the ones you are likely to change.
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `STORE` | `box` | `disk` keeps the files in `DISK_ROOT` instead |
 | `LLM` | `claude-code` | `anthropic` uses an API key through a connector |
-| `LLM_FAST_MODEL`, `LLM_SMART_MODEL` | `sonnet` | Models for commands, and for reading documents |
+| `LLM_FAST_MODEL` | `claude-haiku-5-5` | Understands what you say |
+| `LLM_SMART_MODEL` | `claude-sonnet-5-5` | Reads the papers |
+| `DESKS` | `one` | `everyone` gives each visitor a private desk |
+| `REQUESTS_PER_HOUR` | `400` | Sentences and papers from one visitor, to stop a machine |
+| `ALERT_EMAIL` | none | Who hears that the key has no money left |
 | `VOICE_EN`, `VOICE_HI` | `flux-priya-en`, `flux-shreya-hi` | Deepgram voices |
 | `TIME_ZONE` | `Asia/Kolkata` | For saying when Claude is available again |
 | `VITE_THEME` | `morning` | `night` for the dark theme, read by `npm run build` |

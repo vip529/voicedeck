@@ -1,16 +1,13 @@
-import { readConfig } from '../../platform/config.ts'
+import { loadConfig } from '../../platform/config.ts'
+import { createExamples } from '../../platform/examples.ts'
 import { createLlm } from '../../platform/llm/index.ts'
 import { createStore } from '../../platform/store/index.ts'
-import { forEveryPackage, packageStore } from '../../platform/store/scoped.ts'
 import { serveBell } from '../../platform/tasks/bell.ts'
-import { createWorker } from '../../platform/tasks/worker.ts'
-import { PACKAGES } from '../../shared/constants/packages.ts'
-import { createAnalyst } from './handlers.ts'
+import { createAnalystWorker } from './worker.ts'
 
-const config = readConfig()
-const store = await createStore(config)
-const llm = await createLlm(config)
-const worker = createWorker('analyst', forEveryPackage((id) => createAnalyst(packageStore(store, id), llm, PACKAGES[id].about)), store, config)
+const config = loadConfig()
+const [store, llm] = await Promise.all([createStore(config), createLlm(config)])
+const worker = createAnalystWorker({ store, llm, config, exampleShas: await createExamples(config).shas() })
 
 serveBell(config.PORT, worker.ring)
 await worker.check()

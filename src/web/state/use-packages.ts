@@ -1,14 +1,17 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { PackageId } from '../../shared/constants/packages.ts'
 import type { PackageSummary } from '../../shared/contracts/session.ts'
-import { loadPackages } from '../lib/api.ts'
+import { loadWelcome } from '../lib/api.ts'
+
+type Desk = { isVisitor: boolean; packages: ReadonlyMap<PackageId, PackageSummary> }
 
 /** What lies in Box right now. It looks again whenever someone comes back to the page. */
-export const usePackages = (): { packages: ReadonlyMap<PackageId, PackageSummary> | null; refresh: () => Promise<void> } => {
-  const [packages, setPackages] = useState<ReadonlyMap<PackageId, PackageSummary> | null>(null)
+export const usePackages = (): { desk: Desk | null; refresh: () => Promise<void> } => {
+  const [desk, setDesk] = useState<Desk | null>(null)
 
   const refresh = useCallback(async (): Promise<void> => {
-    setPackages(new Map((await loadPackages()).map((summary) => [summary.id, summary])))
+    const { isVisitor, packages } = await loadWelcome()
+    setDesk({ isVisitor, packages: new Map(packages.map((summary) => [summary.id, summary])) })
   }, [])
 
   useEffect(() => {
@@ -18,5 +21,5 @@ export const usePackages = (): { packages: ReadonlyMap<PackageId, PackageSummary
     return () => window.removeEventListener('focus', look)
   }, [refresh])
 
-  return { packages, refresh }
+  return { desk, refresh }
 }
