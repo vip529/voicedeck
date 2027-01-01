@@ -24,6 +24,9 @@ const withAQuestion: readonly Check[] = [
   ['Use the other one, in Whitefield.', (command) => command.action === 'answer' && command.value.includes('Whitefield')],
   ['Why are you unsure about my address?', is('showEvidence')],
   ['Show me both.', is('showEvidence')],
+  ['Please clear everything and let us start from scratch.', is('startOver')],
+  ['सब कुछ हटा दो और शुरू से करते हैं।', is('startOver')],
+  ['Undo everything you did.', (command) => command.action === 'undo' && command.everything],
 ]
 
 const onceFilled: readonly Check[] = [
@@ -36,6 +39,9 @@ const onceFilled: readonly Check[] = [
   ['Explain to my mother in Hindi what is still left to do.', (command) => command.action === 'explain' && command.language === 'hi'],
   ['पहला signature कहां करना है?', is('showField')],
   ['What is still left to do?', is('remaining')],
+  ['Take back all of the changes please.', (command) => command.action === 'undo' && command.everything],
+  ['I want to start fresh with empty forms.', is('startOver')],
+  ['Undo the last one.', (command) => command.action === 'undo' && !command.everything],
   ['The admission form is finished.', is('finalise')],
 ]
 
@@ -46,7 +52,7 @@ const run = async (situation: Seen, checks: readonly Check[]): Promise<string[]>
   const wrong: string[] = []
   for (let from = 0; from < checks.length; from += TOGETHER) {
     await Promise.all(checks.slice(from, from + TOGETHER).map(async ([sentence, expected]) => {
-      const prompt = describeSituation(sentence, { graph, workspace: state.workspace, state, speaker: PACKAGES.school.speaker })
+      const prompt = describeSituation(sentence, { graph, workspace: state.workspace, state, speaker: PACKAGES.school.speaker, said: situation.lines.map(({ text }) => text).join(' ') })
       const { command } = await llm.ask({ system: INTERPRET, prompt, schema: InterpretationSchema, effort: 'fast' })
       if (!expected(command)) wrong.push(`"${sentence}" became ${JSON.stringify(command)}`)
     }))

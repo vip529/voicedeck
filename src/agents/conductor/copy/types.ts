@@ -29,6 +29,12 @@ export type Copy = {
   undone: (count: number) => string
   redone: (count: number) => string
   nothingToUndo: string
+  allUndone: string
+  shallIClear: string
+  startedOver: string
+  alreadyBlank: string
+  /** After two sentences in a row that were not understood. */
+  youCanSay: string
   nothingToRedo: string
   cancelled: string
   nothingPending: string

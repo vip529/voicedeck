@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { LANGUAGES } from '../constants/domain.ts'
+import { EXAMPLE_IDS } from '../constants/examples.ts'
 import { PACKAGE_IDS } from '../constants/packages.ts'
 import { REFUSALS } from '../constants/uploads.ts'
 import { ChangeSetSchema, QuestionSchema } from './change.ts'
@@ -23,6 +24,8 @@ export const SessionStateSchema = z.object({
   preview: ChangeSetSchema.nullable(),
   share: SharePlanSchema.nullable(),
   question: QuestionSchema.nullable(),
+  /** Whether VoiceDeck just asked if every answer should be cleared. */
+  startingOver: z.boolean(),
   questionsLeft: z.number().int(),
   report: PrivacyReportSchema.nullable(),
   view: ViewSchema,
@@ -40,8 +43,11 @@ export const LibraryFileSchema = z.object({ id: z.string(), name: z.string(), pa
 /** The files as they are in Box right now, before anything has been read. */
 export const LibrarySchema = z.object({ forms: z.array(LibraryFileSchema), documents: z.array(LibraryFileSchema) })
 
+/** The set of ready papers on the desk, as long as nobody added or removed anything. */
+export const ReadySetSchema = z.enum(EXAMPLE_IDS).nullable()
+
 /** What the start screen shows of one package. */
-export const PackageSummarySchema = z.object({ id: z.enum(PACKAGE_IDS), library: LibrarySchema, started: z.boolean() })
+export const PackageSummarySchema = z.object({ id: z.enum(PACKAGE_IDS), library: LibrarySchema, started: z.boolean(), readySet: ReadySetSchema })
 
 /** `isVisitor` is true for everyone but the owner of this VoiceDeck. */
 export const WelcomeSchema = z.object({ isVisitor: z.boolean(), packages: z.array(PackageSummarySchema) })

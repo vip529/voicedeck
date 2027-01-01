@@ -62,6 +62,10 @@ export const openQuestions = (graph: Graph, workspace: Workspace): Question[] =>
   return [...questions.values()].sort((a, b) => a.kind.localeCompare(b.kind))
 }
 
+/** Blank forms raise no questions. Those come once the forms have been filled. */
+export const questionsNow = (graph: Graph, workspace: Workspace): Question[] =>
+  workspace.undo.length === 0 ? [] : openQuestions(graph, workspace)
+
 type Listed = readonly { path: string; sha: string }[]
 
 /** Leaves out what belongs to a file that is gone. A replaced form is a different form, but a replaced document counts until it is read again. */

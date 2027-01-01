@@ -61,7 +61,7 @@ export const Desk = ({ sound, suggestions, onLeave }: Props) => {
   }
   const { connected, library, graph, state, lines } = useSession()
   const screen = useScreen()
-  const [view, show] = useView(state?.view, Boolean(state?.preview ?? state?.share ?? state?.question))
+  const [view, show] = useView(state?.view, Boolean(state?.preview ?? state?.share ?? state?.question ?? state?.startingOver))
   const { audio, analyser: microphone, unlock, addMicrophone } = sound
   const [muted, setMuted] = useState(false)
 
@@ -109,9 +109,9 @@ export const Desk = ({ sound, suggestions, onLeave }: Props) => {
   const focusPose = view.mode === 'focus' ? poses.get(library.forms.find(({ id }) => id === view.formId)?.path ?? '') : undefined
   const waiting = state.busy && !speaker.speaking && state.heard !== null
   const caption = !audio ? { text: UI.start.hint, language: 'en' } : tooBusy ? { text: UI.tooBusy, language: 'en' } : waiting ? { text: UI.heard(state.heard ?? ''), language: '' } : speaker.line ?? lines.at(-1) ?? { text: UI.opening, language: 'en' }
-  const fresh = graph.fields.length === 0 && !state.busy
+  const fresh = (graph.fields.length === 0 || state.workspace.undo.length === 0) && !state.busy
   const suggestion = suggestions[suggested]
-  const asking = state.preview !== null || state.share !== null || Boolean(state.question?.suggestion)
+  const asking = state.preview !== null || state.share !== null || state.startingOver || Boolean(state.question?.suggestion)
 
   return (
     <main className="relative h-full overflow-hidden" onClick={({ target, currentTarget }) => { if (target === currentTarget) showAll() }}>

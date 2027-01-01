@@ -1,5 +1,6 @@
-import { ArrowRight } from 'lucide-react'
+import { ArrowRight, LoaderCircle } from 'lucide-react'
 import { motion } from 'motion/react'
+import { useState } from 'react'
 import type { PackageId } from '../../shared/constants/packages.ts'
 import { FILE_KINDS } from '../../shared/constants/uploads.ts'
 import type { PackageSummary } from '../../shared/contracts/session.ts'
@@ -13,10 +14,9 @@ import { Samples } from './Samples.tsx'
 import { StartOver } from './StartOver.tsx'
 
 type Props = { onOpen: (id: PackageId) => void }
-type PartProps = { summary: PackageSummary; onOpen: () => void; onChange: () => Promise<void> }
+type PartProps = { summary: PackageSummary; onOpen: () => void | Promise<void>; onChange: () => Promise<void> }
 
 const OWN = createClient('own')
-const SCHOOL = createClient('school')
 
 const OwnPapers = ({ summary, onChange }: Omit<PartProps, 'onOpen'>) => (
   <>
@@ -30,16 +30,27 @@ const OwnPapers = ({ summary, onChange }: Omit<PartProps, 'onOpen'>) => (
 /** Stays in view once it can be pressed, however many papers there are. */
 const Begin = ({ summary, note, onOpen, onChange }: PartProps & { note: string | undefined }) => {
   const ready = summary.library.forms.length > 0
+  const [opening, setOpening] = useState(false)
+  const open = async (): Promise<void> => {
+    setOpening(true)
+    try {
+      await onOpen()
+    } catch (error) {
+      console.error('The papers could not be opened:', error)
+    } finally {
+      setOpening(false)
+    }
+  }
   return (
     <div className={`-mx-2 mt-2 flex flex-wrap items-center gap-x-7 gap-y-3 bg-desk px-2 py-3 ${ready ? 'sticky bottom-0' : ''}`}>
       <button
-        type="button" disabled={!ready} onClick={onOpen}
+        type="button" disabled={!ready || opening} aria-busy={opening} onClick={() => void open()}
         className="flex h-13 items-center gap-3 rounded-full bg-active px-7 text-lead font-medium whitespace-nowrap text-on-active shadow-lift transition-opacity disabled:opacity-35 disabled:shadow-none"
       >
-        {UI.home.open}<ArrowRight aria-hidden="true" className="size-5" />
+        {UI.home.open}{opening ? <LoaderCircle aria-hidden="true" className="size-5 animate-spin" /> : <ArrowRight aria-hidden="true" className="size-5" />}
       </button>
       {!ready && <p className="text-body text-quiet">{UI.home.needsForm}</p>}
-      {ready && summary.started && <StartOver offer={UI.startOver.offer} onConfirm={async () => { await OWN.restart(); await onChange() }} />}
+      {ready && summary.started && !summary.readySet && <StartOver offer={UI.startOver.offer} onConfirm={async () => { await OWN.restart(); await onChange() }} />}
       {note && <p className="ml-auto max-w-md text-note text-pretty text-quiet max-lg:hidden">{note}</p>}
     </div>
   )
@@ -50,6 +61,11 @@ export const StartScreen = ({ onOpen }: Props) => {
   const { desk, refresh } = usePackages()
   const own = desk?.packages.get('own')
   const school = desk?.packages.get('school')
+  /** Ready papers start blank every time. Someone's own papers stay as they were left. */
+  const openFresh = async ({ id, started }: PackageSummary): Promise<void> => {
+    if (started) await createClient(id).restart()
+    onOpen(id)
+  }
   return (
     <main className="h-full overflow-y-auto">
       <div className="mx-auto px-6 pt-5 pb-1 md:px-14" style={{ maxWidth: START.maxWidth }}>
@@ -60,15 +76,15 @@ export const StartScreen = ({ onOpen }: Props) => {
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={FADE}>
             <div className="mt-5">
               <Samples
-                deskIsEmpty={FILE_KINDS.every((kind) => own.library[kind].length === 0)}
-                onOpenSchool={() => onOpen(school.id)}
+                onDesk={own.readySet}
+                hasOwnPapers={own.readySet === null && FILE_KINDS.some((kind) => own.library[kind].length > 0)}
+                onOpenSchool={() => openFresh(school)}
                 onUse={async (example) => { await OWN.useExample(example); await refresh() }}
-                aside={school.started && <StartOver offer={UI.samples.restartSchool} onConfirm={async () => { await SCHOOL.restart(); await refresh() }} />}
               />
             </div>
             <OwnPapers summary={own} onChange={refresh} />
             {desk.isVisitor && <p className="mt-4 text-note text-pretty text-quiet lg:hidden">{UI.visitor}</p>}
-            <Begin summary={own} note={desk.isVisitor ? UI.visitor : undefined} onOpen={() => onOpen(own.id)} onChange={refresh} />
+            <Begin summary={own} note={desk.isVisitor ? UI.visitor : undefined} onOpen={() => (own.readySet ? openFresh(own) : onOpen(own.id))} onChange={refresh} />
           </motion.div>
         )}
       </div>

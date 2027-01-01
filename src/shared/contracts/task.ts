@@ -5,6 +5,8 @@ import { WorkspaceSchema } from './document.ts'
 import { PrivacyReportSchema, SharePlanSchema } from './share.ts'
 
 const Empty = z.object({})
+/** How many changes to go back or forward at once. */
+const Steps = z.object({ steps: z.number().int().positive() })
 const Proposal = z.object({ changeSet: ChangeSetSchema, questions: z.array(QuestionSchema) })
 const Written = z.object({ workspace: WorkspaceSchema, changeSet: ChangeSetSchema.nullable() })
 
@@ -16,8 +18,8 @@ export const TASKS = {
     agent: 'analyst', input: z.object({ recipient: z.string(), needs: z.string(), formIds: z.array(z.string()) }), output: SharePlanSchema,
   },
   apply: { agent: 'editor', input: ChangeSetSchema, output: Written },
-  undo: { agent: 'editor', input: Empty, output: Written },
-  redo: { agent: 'editor', input: Empty, output: Written },
+  undo: { agent: 'editor', input: Steps, output: Written },
+  redo: { agent: 'editor', input: Steps, output: Written },
   finalise: { agent: 'editor', input: z.object({ formId: z.string(), final: z.boolean() }), output: Written },
   share: { agent: 'editor', input: SharePlanSchema, output: PrivacyReportSchema },
 } as const

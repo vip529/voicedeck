@@ -109,6 +109,16 @@ describe('visitors', () => {
     assert.equal(count(await anna.papers('own')), 6)
   })
 
+  it('are told which ready set is on the desk, until they change it', async () => {
+    const anna = await arrive(app)
+    const readySet = async () => (await anna.desk()).packages.find(({ id }) => id === 'own')?.readySet
+    assert.equal(await readySet(), null)
+    await anna.ask(`${API.of('own').examples}/flat-move`, 'POST')
+    assert.equal(await readySet(), 'flat-move')
+    await anna.ask(`${API.of('own').files.forms}/${(await anna.papers('own')).forms[0]?.id}`, 'DELETE')
+    assert.equal(await readySet(), null)
+  })
+
   it('are stopped only when they behave like a machine', async () => {
     const small = await publicApp({ REQUESTS_PER_HOUR: String(LIMIT) })
     const [bot, judge] = [await arrive(small), await arrive(small)]

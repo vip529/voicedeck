@@ -98,7 +98,7 @@ export const createApp = ({ sessions, examples, config: { WEB_ROOT, DESKS, REQUE
   app.post(`${API.route.examples}/:id`, editableOnly, budget, async (context) => {
     const id = context.req.param('id')
     if (!isExampleId(id)) return context.notFound()
-    await context.var.session.replaceWith(await examples.load(id))
+    await context.var.session.replaceWith(id, await examples.load(id))
     return context.body(null, STATUS.noContent)
   })
 

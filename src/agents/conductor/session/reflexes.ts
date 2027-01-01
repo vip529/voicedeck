@@ -24,12 +24,36 @@ const REFLEXES: readonly Reflex[] = [
     words: { en: ['no', 'nope', 'cancel', 'stop', 'no thanks', 'dont', 'never mind'], hi: ['नहीं', 'नही', 'मत करो', 'रहने दो', 'nahi', 'nahin', 'rehne do'] },
   },
   {
-    command: { action: 'undo' },
+    command: { action: 'undo', everything: false },
     words: { en: ['undo', 'undo that', 'undo the last change', 'undo it', 'take it back'], hi: ['वापस करो', 'वापस कर दो', 'wapas karo', 'undo karo', 'undo कर दो', 'undo करो'] },
   },
   {
-    command: { action: 'redo' },
+    command: { action: 'redo', everything: false },
     words: { en: ['redo', 'redo that', 'do it again', 'apply it again', 'redo it'], hi: ['फिर से करो', 'दोबारा करो', 'phir se karo'] },
+  },
+  {
+    command: { action: 'redo', everything: true },
+    words: { en: ['redo everything', 'redo all', 'redo it all'], hi: ['सब फिर से करो', 'sab phir se karo'] },
+  },
+  {
+    command: { action: 'undo', everything: true },
+    words: {
+      en: ['undo everything', 'undo all', 'undo it all', 'undo all changes', 'undo all the changes', 'undo all of it'],
+      hi: ['सब वापस करो', 'सब वापस कर दो', 'सब कुछ वापस करो', 'सब कुछ वापस कर दो', 'सब undo करो', 'सब undo कर दो', 'sab wapas karo', 'sab wapas kar do', 'sab undo karo', 'sab undo kar do'],
+    },
+  },
+  {
+    command: { action: 'startOver' },
+    words: {
+      en: [
+        'clear', 'clear all', 'clear it', 'clear it all', 'clear everything', 'clear all the forms', 'clear all forms', 'clear the forms', 'clear my forms', 'clear every answer',
+        'start over', 'start again', 'start afresh', 'start from scratch', 'start from the beginning', 'clear everything and start from scratch', 'clear everything and start over', 'reset', 'reset everything',
+      ],
+      hi: [
+        'सब साफ करो', 'सब साफ़ करो', 'सब साफ कर दो', 'सब साफ़ कर दो', 'सब मिटा दो', 'सब कुछ मिटा दो', 'सब हटा दो', 'शुरू से करो', 'फिर से शुरू करो', 'नए सिरे से शुरू करो',
+        'sab saaf karo', 'sab saaf kar do', 'sab mita do', 'sab clear karo', 'sab clear kar do', 'shuru se karo', 'phir se shuru karo',
+      ],
+    },
   },
   {
     command: { action: 'playback', what: 'repeat' },

@@ -16,6 +16,7 @@ export const FOLDERS = {
 export const FILES = {
   graph: `${FOLDERS.state}/graph.json`,
   workspace: `${FOLDERS.state}/workspace.json`,
+  readySet: `${FOLDERS.state}/ready-set.json`,
   aside: `${FOLDERS.state}/aside.json`,
   /** Belongs to all packages together. */
   outage: `${FOLDERS.state}/outage.json`,

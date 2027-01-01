@@ -76,3 +76,50 @@ test('a replaced document leads to a preview, not to a change', async () => {
   assert.ok((now().state.preview?.changes.length ?? 0) > 0)
   assert.deepEqual(now().state.workspace.values, before)
 })
+
+test('undo everything goes back to blank forms, and redo everything brings it all back', async () => {
+  const { say, now, spoken } = await startConversation()
+  await say(...finishForms, SAY.phone, 'go ahead')
+  const after = now().state.workspace.values
+  await say('undo everything')
+  assert.match(spoken(), /Every form is blank again/)
+  assert.ok(Object.values(now().state.workspace.values).every(({ value }) => value === ''))
+  assert.deepEqual([now().state.question, now().state.questionsLeft], [null, 0])
+  await say('redo everything')
+  assert.deepEqual(now().state.workspace.values, after)
+})
+
+test('clear everything asks once, and then starts from scratch', async () => {
+  const { say, now, spoken } = await startConversation()
+  await say(SAY.complete, 'Clear everything and start from scratch.')
+  assert.ok(now().state.startingOver)
+  await say('no')
+  assert.ok(!now().state.startingOver)
+  assert.equal(now().state.workspace.undo.length, 1)
+  await say('सब साफ़ करो', 'हाँ')
+  assert.match(spoken(), /ख़ाली/)
+  assert.deepEqual([now().graph.fields.length, now().state.workspace.undo.length, now().state.question], [0, 0, null])
+  await say(SAY.complete)
+  assert.match(spoken(), /^54 of 71 boxes are filled\./)
+})
+
+test('a new request takes the place of a question about clearing', async () => {
+  const { say, now } = await startConversation()
+  await say(...finishForms, 'clear', SAY.phone)
+  assert.ok(!now().state.startingOver)
+  await say('yes')
+  assert.equal(now().state.workspace.undo.length, 5)
+})
+
+test('no question is asked again and again', async () => {
+  const { say, spoken } = await startConversation()
+  await say(SAY.complete, 'yes', 'yes', SAY.phone, 'no', SAY.phone, 'yes')
+  assert.match(spoken(), /Back to my question/)
+  await say('undo')
+  assert.doesNotMatch(spoken(), /Back to my question/)
+  await say('mumble')
+  const first = spoken()
+  await say('mumble')
+  assert.notEqual(spoken(), first)
+  assert.match(spoken(), /You can say/)
+})

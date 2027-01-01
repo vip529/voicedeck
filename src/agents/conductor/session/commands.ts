@@ -4,7 +4,7 @@ import type { Activity, Language, SessionState, View } from '../../../shared/con
 import type { TaskInput, TaskKind, TaskOutput } from '../../../shared/contracts/task.ts'
 import { TASKS } from '../../../shared/contracts/task.ts'
 import { type Move, MOVES, planAnswer, planChange } from '../../../shared/graph/changes.ts'
-import { openQuestions } from '../../../shared/graph/facts.ts'
+import { questionsNow } from '../../../shared/graph/facts.ts'
 import type { Llm } from '../../../platform/llm/index.ts'
 import { readJson } from '../../../platform/store/json.ts'
 import { loadGraph, loadWorkspace } from '../../../platform/store/state.ts'
@@ -30,19 +30,28 @@ const ACTIVITY: Record<TaskKind, Activity> = {
 
 const MOVES_ON: readonly Command['action'][] = ['overview', 'showField', 'showForm', 'explain']
 
+/** These belong to the question whether to clear everything. Anything else replaces it. */
+const KEEPS_ASKING: readonly Command['action'][] = ['confirm', 'cancel', 'playback']
+
 const PACKAGE: View = { mode: 'package' }
 
 type Context = { language: Language; copy: Copy }
 type Reply = readonly Draft[]
 export type CommandHandlers = { [A in Command['action']]: (command: Extract<Command, { action: A }>, context: Context) => Promise<Reply> }
 
+type Hooks = { onUnsaved: () => void; clear: () => Promise<void> }
+
 type Tools = { channel: Channel; store: FileStore; tasks: TaskClient; llm: Llm; voice: Voice; settings: Pick<PackageSettings, 'about' | 'speaker'> }
 
-export const createCommands = ({ channel, store, tasks, llm, voice, settings: { about, speaker } }: Tools, onUnsaved: () => void) => {
+export const createCommands = ({ channel, store, tasks, llm, voice, settings: { about, speaker } }: Tools, { onUnsaved, clear }: Hooks) => {
   const { state, graph, update } = channel
   const history = new Map<string, ChangeSet>()
   /** Questions the person did not want to answer now. They come back when asked for. */
   const skipped = new Set<string>()
+  /** Questions that were asked again after something else. Once is enough. */
+  const repeated = new Set<string>()
+  /** How many times in a row a sentence was not understood. */
+  let misheard = 0
   let saving = Promise.resolve()
   let unsaved = 0
 
@@ -74,7 +83,7 @@ export const createCommands = ({ channel, store, tasks, llm, voice, settings: { 
   }
 
   const refreshQuestions = (): Question[] => {
-    const questions = openQuestions(graph(), state().workspace)
+    const questions = questionsNow(graph(), state().workspace)
     update({ questionsLeft: questions.length })
     return questions
   }
@@ -83,14 +92,15 @@ export const createCommands = ({ channel, store, tasks, llm, voice, settings: { 
    * Shows the outcome at once, because it is already decided, and lets the Editor save it meanwhile.
    * If saving fails, the screen goes back to what is really in Box.
    */
-  const move = (kind: Move, changeSet: ChangeSet): void => {
-    history.set(changeSet.id, changeSet)
-    update({ workspace: MOVES[kind](state().workspace, changeSet), preview: null })
+  const move = (kind: Move, first: ChangeSet, ...others: readonly ChangeSet[]): void => {
+    const changeSets = [first, ...others]
+    changeSets.forEach((changeSet) => history.set(changeSet.id, changeSet))
+    update({ workspace: changeSets.reduce(MOVES[kind], state().workspace), preview: null })
     refreshQuestions()
     unsaved += 1
     const mine = saving
     saving = mine.then(async () => {
-      const saved = await perform(kind, kind === 'apply' ? changeSet : {}).then(({ workspace }) => workspace).catch(async (error: unknown) => {
+      const saved = await (kind === 'apply' ? perform(kind, first) : perform(kind, { steps: changeSets.length })).then(({ workspace }) => workspace).catch(async (error: unknown) => {
         console.error('A change was not saved:', error)
         onUnsaved()
         return loadWorkspace(store)
@@ -102,6 +112,9 @@ export const createCommands = ({ channel, store, tasks, llm, voice, settings: { 
     })
   }
 
+  /** True before the first fill, and again once everything was undone. */
+  const isBlank = (): boolean => state().workspace.undo.length === 0
+
   const nextQuestion = (): Question | undefined => refreshQuestions().find(({ id }) => !skipped.has(id))
 
   const ask = ({ language }: Context, question: Question | undefined): Reply => {
@@ -112,7 +125,13 @@ export const createCommands = ({ channel, store, tasks, llm, voice, settings: { 
   const returnToQuestion = (context: Context): Reply => {
     const { question } = state()
     const open = refreshQuestions().find((item) => item.id === question?.id)
-    return question && open ? [{ text: context.copy.backTo }, ...ask(context, open)] : ask(context, undefined)
+    if (!open) return ask(context, undefined)
+    if (repeated.has(open.id)) {
+      skipped.add(open.id)
+      return ask(context, undefined)
+    }
+    repeated.add(open.id)
+    return [{ text: context.copy.backTo }, ...ask(context, open)]
   }
 
   const answer = (value: string, context: Context): Reply => {
@@ -134,15 +153,21 @@ export const createCommands = ({ channel, store, tasks, llm, voice, settings: { 
     return [{ text: opening, view: PACKAGE }, ...describeKept(copy, changeSet.kept).map((text) => ({ text })), { text: copy.shallI }]
   }
 
-  const step = async (kind: 'undo' | 'redo', context: Context): Promise<Reply> => {
-    const { copy } = context
-    update({ preview: null, view: PACKAGE })
-    const id = state().workspace[kind].at(-1)
-    if (!id) return [{ text: kind === 'undo' ? copy.nothingToUndo : copy.nothingToRedo }]
+  const recall = async (id: string): Promise<ChangeSet> => {
     const changeSet = history.get(id) ?? await readJson(store, historyPath(id), ChangeSetSchema)
     if (!changeSet) throw new Error(`Change ${id} is missing from the history.`)
-    move(kind, changeSet)
-    const count = changeSet.changes.length
+    return changeSet
+  }
+
+  const step = async (kind: 'undo' | 'redo', everything: boolean, context: Context): Promise<Reply> => {
+    const { copy } = context
+    update({ preview: null, share: null, view: PACKAGE })
+    const ids = state().workspace[kind].toReversed()
+    const [latest, ...others] = await Promise.all((everything ? ids : ids.slice(0, 1)).map(recall))
+    if (!latest) return [{ text: kind === 'undo' ? copy.nothingToUndo : copy.nothingToRedo }]
+    move(kind, latest, ...others)
+    if (isBlank()) return [...ask(context, undefined), { text: copy.allUndone, view: PACKAGE }]
+    const count = new Set([latest, ...others].flatMap(({ changes }) => changes.map(({ fieldId }) => fieldId))).size
     return [{ text: kind === 'undo' ? copy.undone(count) : copy.redone(count), view: PACKAGE }, ...returnToQuestion(context)]
   }
 
@@ -151,6 +176,7 @@ export const createCommands = ({ channel, store, tasks, llm, voice, settings: { 
       update({ read: { sources: [], forms: [] }, view: PACKAGE, preview: null, question: null })
       channel.say(context.language, [{ text: context.copy.reading, view: PACKAGE }])
       skipped.clear()
+      repeated.clear()
       const { changeSet, questions } = await run('complete', {})
       channel.setGraph(await loadGraph(store))
       if (changeSet.changes.length > 0) move('apply', changeSet)
@@ -169,8 +195,12 @@ export const createCommands = ({ channel, store, tasks, llm, voice, settings: { 
     },
     answer: async ({ value }, context) => answer(value, context),
     confirm: async (_command, context) => {
-      const { preview, share, question } = state()
+      const { preview, share, question, startingOver } = state()
       const { copy } = context
+      if (startingOver) {
+        await clear()
+        return [{ text: copy.startedOver, view: PACKAGE }]
+      }
       if (preview) {
         move('apply', preview)
         return [{ text: copy.changed(preview.changes.length), view: PACKAGE }, ...returnToQuestion(context)]
@@ -184,8 +214,12 @@ export const createCommands = ({ channel, store, tasks, llm, voice, settings: { 
       return [{ text: copy.nothingPending }]
     },
     cancel: async (_command, context) => {
-      const { preview, share, question } = state()
+      const { preview, share, question, startingOver } = state()
       const { copy } = context
+      if (startingOver) {
+        update({ startingOver: false })
+        return [{ text: copy.leftAlone }, ...returnToQuestion(context)]
+      }
       if (preview || share || !question) {
         update({ preview: null, share: null })
         return [{ text: preview || share ? copy.cancelled : copy.leftAlone, view: PACKAGE }]
@@ -194,8 +228,13 @@ export const createCommands = ({ channel, store, tasks, llm, voice, settings: { 
       const next = nextQuestion()
       return next ? [{ text: copy.skipped }, ...ask(context, next)] : [...ask(context, undefined), { text: copy.leftAlone, view: PACKAGE }]
     },
-    undo: (_command, context) => step('undo', context),
-    redo: (_command, context) => step('redo', context),
+    undo: ({ everything }, context) => step('undo', everything, context),
+    redo: ({ everything }, context) => step('redo', everything, context),
+    startOver: async (_command, { copy }) => {
+      if (isBlank()) return [{ text: copy.alreadyBlank, view: PACKAGE }]
+      update({ startingOver: true, preview: null, share: null })
+      return [{ text: copy.shallIClear, view: PACKAGE }]
+    },
     overview: async (_command, { copy }) => [{ text: copy.overview, view: PACKAGE }],
     showField: async ({ fieldId }, { copy }) => {
       const field = findField(graph(), fieldId)
@@ -212,7 +251,9 @@ export const createCommands = ({ channel, store, tasks, llm, voice, settings: { 
       return sources.length > 0 ? [{ text: copy.evidence(new Set(sources).size), view: { mode: 'compare', factId } }] : [{ text: copy.notHeard }]
     },
     remaining: async (_command, context) => {
+      if (isBlank()) return [{ text: context.copy.alreadyBlank, view: PACKAGE }]
       skipped.clear()
+      repeated.clear()
       const byHand = fieldsByHand(graph())
       const forms = new Set(byHand.map((field) => field.formId)).size
       const questions = refreshQuestions()
@@ -245,7 +286,7 @@ export const createCommands = ({ channel, store, tasks, llm, voice, settings: { 
       const title = formTitle(graph(), formId)
       return [{ text: final ? copy.finalised(title) : copy.reopened(title), view: { mode: 'focus', formId, fieldId: null } }]
     },
-    clarify: async ({ say }) => [{ text: say }],
+    clarify: async ({ say }, { copy }) => [{ text: misheard > 1 ? copy.youCanSay : say }],
   }
 
   /** Called when documents in Box were replaced or added. */
@@ -259,6 +300,8 @@ export const createCommands = ({ channel, store, tasks, llm, voice, settings: { 
   }
 
   const obey = (command: Command, language: Language): Promise<Reply> => {
+    misheard = command.action === 'clarify' ? misheard + 1 : 0
+    if (!KEEPS_ASKING.includes(command.action)) update({ startingOver: false })
     // Once the screen has moved on, a "yes" must not answer a question that is no longer in sight.
     if (MOVES_ON.includes(command.action)) update({ question: null })
     const handler = handlers[command.action] as (command: Command, context: Context) => Promise<Reply>
@@ -270,7 +313,8 @@ export const createCommands = ({ channel, store, tasks, llm, voice, settings: { 
     await saving
     history.clear()
     skipped.clear()
+    repeated.clear()
   }
 
-  return { obey, reread, restart, refreshQuestions, setActivity }
+  return { isClarifying: () => misheard > 0, obey, reread, restart, refreshQuestions, setActivity }
 }

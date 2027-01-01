@@ -23,7 +23,7 @@ export const createChannel = (initial: { library: Library; graph: Graph; workspa
   let library = initial.library
   let graph = onlyPresent(read, library)
   const fresh: SessionState = {
-    workspace: initial.workspace, preview: null, share: null, question: null, questionsLeft: initial.questionsLeft, report: null,
+    workspace: initial.workspace, preview: null, share: null, question: null, startingOver: false, questionsLeft: initial.questionsLeft, report: null,
     view: { mode: 'package' }, activity: { conductor: 'idle', analyst: 'idle', editor: 'idle' },
     read: { sources: [], forms: [] }, heard: null, rate: initial.rate, busy: false, outOfMoney: false,
   }
@@ -58,7 +58,7 @@ export const createChannel = (initial: { library: Library; graph: Graph; workspa
     restart: (blank: Graph, workspace: Workspace): void => {
       read = blank
       graph = blank
-      state = { ...fresh, workspace, questionsLeft: 0, rate: state.rate, outOfMoney: state.outOfMoney }
+      state = { ...fresh, workspace, questionsLeft: 0, rate: state.rate, busy: state.busy, outOfMoney: state.outOfMoney }
       latest = []
       send({ type: 'graph', graph })
       send({ type: 'state', state })
@@ -78,7 +78,7 @@ export const createChannel = (initial: { library: Library; graph: Graph; workspa
       listener({ type: 'graph', graph })
       listener({ type: 'state', state })
       // Someone who comes back in the middle of a question hears it again.
-      if (state.preview || state.share || state.question) listener({ type: 'say', lines: latest })
+      if (state.preview || state.share || state.question || state.startingOver) listener({ type: 'say', lines: latest })
       listeners.add(listener)
       return () => listeners.delete(listener)
     },

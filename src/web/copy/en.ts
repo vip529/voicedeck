@@ -30,7 +30,6 @@ export const UI = {
     about: 'Everyone in them is invented, and you need no papers of your own.',
     startHere: 'Start here',
     school: { name: 'School forms', about: '5 forms for one child' },
-    restartSchool: 'Start the school forms over',
     sets: {
       'us-tax': { name: 'US tax return', about: 'Real IRS 1040, 2441' },
       'flat-move': { name: 'Flat move', about: 'Rent, insurance, club' },

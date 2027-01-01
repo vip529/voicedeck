@@ -52,13 +52,14 @@ export const createEditor = (store: FileStore): Handlers<'editor'> => {
     return changeSet
   }
 
-  const step = async (move: 'undo' | 'redo', report: Report) => {
+  /** Several steps are written once, at the end. */
+  const step = async (move: 'undo' | 'redo', steps: number, report: Report) => {
     const [graph, workspace] = await loadBoth()
-    const id = workspace[move].at(-1)
-    if (!id) return { workspace, changeSet: null }
-    const known = await loadHistory(id)
-    const changeSet: ChangeSet = move === 'undo' ? invert(known) : { ...known, reason: move }
-    return commit(changeSet, graph, MOVES[move](workspace, known), report)
+    const known = await Promise.all(workspace[move].slice(-steps).reverse().map(loadHistory))
+    const [latest] = known
+    if (!latest) return { workspace, changeSet: null }
+    const changes = known.flatMap((changeSet) => (move === 'undo' ? invert(changeSet) : changeSet).changes)
+    return commit({ ...latest, reason: move, changes }, graph, known.reduce(MOVES[move], workspace), report)
   }
 
   return {
@@ -67,8 +68,8 @@ export const createEditor = (store: FileStore): Handlers<'editor'> => {
       if (workspace.undo.includes(changeSet.id)) return { workspace, changeSet }
       return commit(changeSet, graph, MOVES.apply(workspace, changeSet), report, writeJson(store, historyPath(changeSet.id), changeSet))
     },
-    undo: (_input, report) => step('undo', report),
-    redo: (_input, report) => step('redo', report),
+    undo: ({ steps }, report) => step('undo', steps, report),
+    redo: ({ steps }, report) => step('redo', steps, report),
     finalise: async ({ formId, final }) => {
       const workspace = await loadWorkspace(store)
       const next: Workspace = {

@@ -64,10 +64,10 @@ describe('one package of paperwork', async () => {
     const text = readFields(openPdf(await readForm('outputs/completed/medical.pdf'))).map((field) => field.value)
     assert.ok(text.includes(NEW_PHONE) && text.includes(FAMILY.father.phone))
 
-    await editor.undo({}, quiet)
+    await editor.undo({ steps: 1 }, quiet)
     assert.deepEqual((await state()).workspace.values, beforeChange.workspace.values)
     assert.deepEqual((await state()).workspace.facts, beforeChange.workspace.facts)
-    await editor.redo({}, quiet)
+    await editor.redo({ steps: 1 }, quiet)
     assert.equal((await state()).workspace.values['fees:Text6']?.value, NEW_PHONE)
   })
 
