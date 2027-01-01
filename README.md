@@ -39,7 +39,7 @@ Replace a document in Box, and VoiceDeck notices and offers the change as a prev
 
 We gave it the IRS's own blank Form 1040 and Form 2441 for 2024, and four invented papers of an invented family.
 
-![The top of Form 1040, with names, address, children, wages and interest filled in](docs/form-1040.png)
+![The top of Form 1040, with names, social security numbers, address and children filled in](docs/form-1040.png)
 
 It found its way around tables, split names and addresses, and one cell per digit. It left the tax sums to the person, and asked about the rest.
 
