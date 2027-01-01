@@ -54,6 +54,8 @@ export const createCommands = ({ channel, store, tasks, llm, voice, settings: { 
   let misheard = 0
   let saving = Promise.resolve()
   let unsaved = 0
+  /** Goes up when everything is cleared, so that changes from before are no longer saved. */
+  let round = 0
 
   const setActivity = (patch: Partial<SessionState['activity']>): void => update({ activity: { ...state().activity, ...patch } })
 
@@ -99,14 +101,19 @@ export const createCommands = ({ channel, store, tasks, llm, voice, settings: { 
     refreshQuestions()
     unsaved += 1
     const mine = saving
+    const startedIn = round
     saving = mine.then(async () => {
+      if (startedIn !== round) {
+        unsaved -= 1
+        return
+      }
       const saved = await (kind === 'apply' ? perform(kind, first) : perform(kind, { steps: changeSets.length })).then(({ workspace }) => workspace).catch(async (error: unknown) => {
         console.error('A change was not saved:', error)
         onUnsaved()
         return loadWorkspace(store)
       })
       unsaved -= 1
-      if (unsaved > 0) return
+      if (unsaved > 0 || startedIn !== round) return
       update({ workspace: saved })
       refreshQuestions()
     })
@@ -171,7 +178,7 @@ export const createCommands = ({ channel, store, tasks, llm, voice, settings: { 
     return [{ text: kind === 'undo' ? copy.undone(count) : copy.redone(count), view: PACKAGE }, ...returnToQuestion(context)]
   }
 
-  /** What is still on its way to Box has to arrive first, so this may take a few seconds. */
+  /** The change that is being written to Box has to finish first, so this may take a few seconds. */
   const startOver = async ({ language, copy }: Context): Promise<Reply> => {
     update({ startingOver: false })
     channel.say(language, [{ text: copy.clearing, view: PACKAGE }])
@@ -316,8 +323,9 @@ export const createCommands = ({ channel, store, tasks, llm, voice, settings: { 
     return handler(command, { language, copy: COPY[language] })
   }
 
-  /** Forgets every plan and every skipped question, once everything on its way to Box has arrived. */
+  /** Forgets every plan and every skipped question. Only the change that is being written right now is waited for. */
   const restart = async (): Promise<void> => {
+    round += 1
     await saving
     history.clear()
     skipped.clear()
