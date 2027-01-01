@@ -96,7 +96,7 @@ test('clear everything asks once, and then starts from scratch', async () => {
   await say('no')
   assert.ok(!now().state.startingOver)
   assert.equal(now().state.workspace.undo.length, 1)
-  await say('सब साफ़ करो', 'हाँ')
+  await say('सब साफ़ करो', 'sab clear karo')
   assert.match(spoken(), /ख़ाली/)
   assert.deepEqual([now().graph.fields.length, now().state.workspace.undo.length, now().state.question], [0, 0, null])
   await say(SAY.complete)

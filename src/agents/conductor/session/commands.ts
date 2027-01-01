@@ -31,7 +31,7 @@ const ACTIVITY: Record<TaskKind, Activity> = {
 const MOVES_ON: readonly Command['action'][] = ['overview', 'showField', 'showForm', 'explain']
 
 /** These belong to the question whether to clear everything. Anything else replaces it. */
-const KEEPS_ASKING: readonly Command['action'][] = ['confirm', 'cancel', 'playback']
+const KEEPS_ASKING: readonly Command['action'][] = ['startOver', 'confirm', 'cancel', 'playback']
 
 const PACKAGE: View = { mode: 'package' }
 
@@ -171,6 +171,14 @@ export const createCommands = ({ channel, store, tasks, llm, voice, settings: { 
     return [{ text: kind === 'undo' ? copy.undone(count) : copy.redone(count), view: PACKAGE }, ...returnToQuestion(context)]
   }
 
+  /** What is still on its way to Box has to arrive first, so this may take a few seconds. */
+  const startOver = async ({ language, copy }: Context): Promise<Reply> => {
+    update({ startingOver: false })
+    channel.say(language, [{ text: copy.clearing, view: PACKAGE }])
+    await clear()
+    return [{ text: copy.startedOver, view: PACKAGE }]
+  }
+
   const handlers: CommandHandlers = {
     complete: async (_command, context) => {
       update({ read: { sources: [], forms: [] }, view: PACKAGE, preview: null, question: null })
@@ -197,10 +205,7 @@ export const createCommands = ({ channel, store, tasks, llm, voice, settings: { 
     confirm: async (_command, context) => {
       const { preview, share, question, startingOver } = state()
       const { copy } = context
-      if (startingOver) {
-        await clear()
-        return [{ text: copy.startedOver, view: PACKAGE }]
-      }
+      if (startingOver) return startOver(context)
       if (preview) {
         move('apply', preview)
         return [{ text: copy.changed(preview.changes.length), view: PACKAGE }, ...returnToQuestion(context)]
@@ -230,7 +235,10 @@ export const createCommands = ({ channel, store, tasks, llm, voice, settings: { 
     },
     undo: ({ everything }, context) => step('undo', everything, context),
     redo: ({ everything }, context) => step('redo', everything, context),
-    startOver: async (_command, { copy }) => {
+    startOver: async (_command, context) => {
+      const { copy } = context
+      // Saying it twice is as good as a yes.
+      if (state().startingOver) return startOver(context)
       if (isBlank()) return [{ text: copy.alreadyBlank, view: PACKAGE }]
       update({ startingOver: true, preview: null, share: null })
       return [{ text: copy.shallIClear, view: PACKAGE }]

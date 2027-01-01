@@ -53,6 +53,7 @@ export const en: Copy = {
   nothingToUndo: 'There is nothing to undo.',
   allUndone: 'Undone, all the way back. Every form is blank again. Say "fill my forms", or "redo everything" to bring it all back.',
   shallIClear: 'Should I clear every answer, and start again with blank forms?',
+  clearing: 'Okay, clearing everything.',
   startedOver: 'Every form is blank. Say "fill my forms" when you are ready.',
   alreadyBlank: 'Your forms are blank. Say "fill my forms" to begin.',
   youCanSay: 'Sorry, I still did not get that. You can say "undo that", "undo everything", "start over", or "what is left".',

@@ -31,6 +31,7 @@ export type Copy = {
   nothingToUndo: string
   allUndone: string
   shallIClear: string
+  clearing: string
   startedOver: string
   alreadyBlank: string
   /** After two sentences in a row that were not understood. */
