@@ -55,7 +55,10 @@ export const SENSITIVE_CATEGORIES: readonly Category[] = ['medical', 'financial'
 export const MANUAL_ATTRIBUTES: readonly Attribute[] = ['signature', 'signedDate']
 
 /** Two papers can easily use different words for these, so an unanswered one is compared with everything that was found. */
-export const LOOSE_ENTITIES: readonly (typeof ENTITIES)[number][] = ['emergencyContact', 'reference', 'other']
+export const LOOSE_ENTITIES: readonly (typeof ENTITIES)[number][] = ['emergencyContact', 'reference', 'company', 'other']
+
+/** There can be any number of these, so only the detail tells one from another. */
+export const NAMED_BY_DETAIL: readonly (typeof ENTITIES)[number][] = ['company', 'other']
 
 /** The fact that holds who should be called, when a document only gives a name. */
 export const EMERGENCY_NOTE = { entity: 'emergencyContact', attribute: 'other', variant: 'none', detail: 'whom to call' } as const

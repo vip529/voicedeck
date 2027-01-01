@@ -16,7 +16,7 @@ export const FormReadingSchema = z.object({
 
 export const READ_FORM = `You work out what each box on a blank form is really asking for.
 Different labels can mean the same thing: "Father's mobile", "Guardian contact (father)" and "Daytime number" in the father's section are all the father's phone. Rules:
-- entity: whose information it is. The word in brackets, the section and the box beside it tell you who is meant. Bank details are "bank". Someone who is not on the list, such as a manager, is entity "other", and then "detail" says who, such as "manager". A person who works for a company is not the company.
+- entity: whose information it is. The word in brackets, the section and the box beside it tell you who is meant. Bank details are "bank". Someone who is not on the list, such as a manager, is entity "other", and then "detail" says who, such as "manager". A person who works for a company is not the company. A firm that is not the employer, the landlord or the bank is "company", and "detail" always says what it does, such as "day care" or "insurer".
 - A former employer or landlord is not the current one. Use entity "other", and "previous employer" or "previous landlord" as detail.
 - attribute: "phone", "address" and so on. Use "other" only if nothing on the list fits.
 - A label that is only a technical name, such as "f10[0]", says nothing. Then use entity "other", attribute "other" and an empty detail. Never guess it from the boxes around it.
