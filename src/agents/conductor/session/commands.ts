@@ -174,7 +174,7 @@ export const createCommands = ({ channel, store, tasks, llm, voice, settings: { 
     if (!latest) return [{ text: kind === 'undo' ? copy.nothingToUndo : copy.nothingToRedo }]
     move(kind, latest, ...others)
     if (isBlank()) return [...ask(context, undefined), { text: copy.allUndone, view: PACKAGE }]
-    const count = new Set([latest, ...others].flatMap(({ changes }) => changes.map(({ fieldId }) => fieldId))).size
+    const count = new Set([latest, ...others].flatMap(({ changes }) => changes.filter(({ from, to }) => from.value !== to.value).map(({ fieldId }) => fieldId))).size
     return [{ text: kind === 'undo' ? copy.undone(count) : copy.redone(count), view: PACKAGE }, ...returnToQuestion(context)]
   }
 
