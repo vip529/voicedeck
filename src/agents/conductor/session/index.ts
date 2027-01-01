@@ -20,11 +20,14 @@ import type { TaskClient } from '../../../platform/tasks/client.ts'
 import { COPY } from '../copy/index.ts'
 import { describeSituation, INTERPRET, type Interpretation, InterpretationSchema } from '../prompts/command.ts'
 import type { Outage } from '../outage/index.ts'
+import { bundleForms } from './bundle.ts'
 import { createChannel, type Draft } from './channel.ts'
 import { createCommands } from './commands.ts'
 import { loadLibrary } from './library.ts'
+import { settleLanguage } from './language.ts'
 import { findReflex } from './reflexes.ts'
 import { spokenMoment } from './spoken.ts'
+import { termsFor } from './terms.ts'
 import type { Voice } from './voice.ts'
 
 const DEFAULTS = { language: 'en', rate: 1 } as const
@@ -40,7 +43,7 @@ export const createSession = async ({ id, store, tasks, llm, speech, voice, vigi
   let readySet = known
   let preferences = remembered ?? DEFAULTS
   const channel = createChannel({ library: listed, graph, workspace, rate: preferences.rate, questionsLeft: questionsNow(graph, workspace).length })
-  const { isClarifying, obey, reread, restart: forget, refreshQuestions, setActivity } = createCommands({ channel, store, tasks, llm, voice, settings }, {
+  const { saved, isClarifying, obey, reread, restart: forget, refreshQuestions, setActivity } = createCommands({ channel, store, tasks, llm, voice, settings }, {
     onUnsaved: () => say(preferences.language, [{ text: COPY[preferences.language].notSaved }]),
     clear: () => clear(),
   })
@@ -68,14 +71,16 @@ export const createSession = async ({ id, store, tasks, llm, speech, voice, vigi
     return startingOver || preview !== null || share !== null
   }
 
-  const interpret = async (sentence: string): Promise<Interpretation> => {
-    const found = findReflex(sentence)
+  /** `other` is a second way to hear the same sentence. */
+  const interpret = async (sentence: string, other: string | null): Promise<Interpretation> => {
+    const found = findReflex(sentence) ?? (other === null ? null : findReflex(other))
     // After a question of the model's own, only the model knows what a "yes" means.
     const reflex = found?.plain && isClarifying() && !isWaiting() ? null : found
     // A bare "yes" says nothing about which language to answer in when it is English, so keep the current one.
     if (reflex) return { command: reflex.command, language: reflex.language === 'hi' ? 'hi' : preferences.language }
-    const prompt = describeSituation(sentence, { graph: channel.graph(), workspace: channel.state().workspace, state: channel.state(), speaker: settings.speaker, said: channel.latest().map(({ text }) => text).join(' ') })
-    return llm.ask({ system: INTERPRET, prompt, schema: InterpretationSchema, effort: 'fast' })
+    const prompt = describeSituation(sentence, { other, graph: channel.graph(), workspace: channel.state().workspace, state: channel.state(), speaker: settings.speaker, said: channel.latest().map(({ text }) => text).join(' ') })
+    const { command, language } = await llm.ask({ system: INTERPRET, prompt, schema: InterpretationSchema, effort: 'fast' })
+    return { command, language: settleLanguage(sentence, language, preferences.language) }
   }
 
   const apology = (error: unknown, language: Language): string => {
@@ -102,12 +107,12 @@ export const createSession = async ({ id, store, tasks, llm, speech, voice, vigi
     return queue
   }
 
-  const tell = (sentence: string): Promise<void> => {
+  const tell = (sentence: string, other: string | null = null): Promise<void> => {
     vigil.extend()
     channel.update({ heard: sentence })
     return enqueue(async () => {
       setActivity({ conductor: 'thinking' })
-      const { language, command } = await interpret(sentence)
+      const { language, command } = await interpret(sentence, other)
       setActivity({ conductor: 'idle' })
       const spoken = command.action === 'explain' ? command.language : language
       const drafts = channel.graph().fields.length === 0 && command.action !== 'complete' && command.action !== 'clarify'
@@ -119,8 +124,8 @@ export const createSession = async ({ id, store, tasks, llm, speech, voice, vigi
   }
 
   const hear = async (wav: Uint8Array): Promise<string> => {
-    const { text } = await speech.hear(wav)
-    if (text !== '') void tell(text)
+    const { text, other } = await speech.hear(wav, termsFor(channel.graph()))
+    if (text !== '') void tell(text, other)
     return text
   }
 
@@ -198,6 +203,11 @@ export const createSession = async ({ id, store, tasks, llm, speech, voice, vigi
     return file ? store.read(file.path) : Promise.resolve(null)
   }
 
+  const download = async (): Promise<Uint8Array | null> => {
+    await saved()
+    return bundleForms(store, channel.graph(), channel.state().workspace)
+  }
+
   const isIdle = (): boolean => !channel.hasListeners() && !channel.state().busy
 
   const summary = async (): Promise<PackageSummary> => {
@@ -213,7 +223,7 @@ export const createSession = async ({ id, store, tasks, llm, speech, voice, vigi
     return line ? voice.speak(line.text, line.language) : null
   }
 
-  return { editable: settings.editable, tell, hear, watch, look, speechFor, add, remove, restart, replaceWith, openFile, summary, isIdle, close, listen: channel.listen }
+  return { editable: settings.editable, tell, hear, watch, look, speechFor, add, remove, restart, replaceWith, openFile, download, summary, isIdle, close, listen: channel.listen }
 }
 
 export type Session = Awaited<ReturnType<typeof createSession>>

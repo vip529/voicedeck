@@ -26,6 +26,7 @@ export const createClient = (id: PackageId) => {
   return {
     eventsUrl: addresses.events,
     speechUrl: (lineId: string): string => `${addresses.speech}/${lineId}`,
+    filledUrl: addresses.filled,
     /** The version changes the address, so a replaced file is never read from the cache. */
     fileUrl: (kind: FileKind, { id: fileId, sha }: LibraryFile): string => `${fileAddress(kind, fileId)}?v=${sha}`,
     sendAudio: (wav: ArrayBuffer) => send(addresses.hear, { body: wav, type: MEDIA_TYPES.wav }),

@@ -57,6 +57,7 @@ export const en: Copy = {
   startedOver: 'Every form is blank. Say "fill my forms" when you are ready.',
   alreadyBlank: 'Your forms are blank. Say "fill my forms" to begin.',
   youCanSay: 'Sorry, I still did not get that. You can say "undo that", "undo everything", "start over", or "what is left".',
+  typeIt: 'Sorry, I still did not get that. You can spell it, type it below, or say "skip".',
   nothingToRedo: 'There is nothing to redo.',
   skipped: 'Okay, I left that one empty.',
   cancelled: 'Okay, I changed nothing.',

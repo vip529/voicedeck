@@ -36,6 +36,7 @@ export type Copy = {
   alreadyBlank: string
   /** After two sentences in a row that were not understood. */
   youCanSay: string
+  typeIt: string
   nothingToRedo: string
   cancelled: string
   nothingPending: string

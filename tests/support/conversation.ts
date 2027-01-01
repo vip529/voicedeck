@@ -14,7 +14,7 @@ import { type TaskInput, type TaskKind, TASKS } from '../../src/shared/contracts
 import { scriptedLlm } from './scripted-llm.ts'
 import { createWorld, quiet } from './world.ts'
 
-const mute: Speech = { hear: async () => ({ text: '', language: 'en' }), speak: async () => new Uint8Array() }
+const mute: Speech = { hear: async () => ({ text: '', language: 'en', other: null }), speak: async () => new Uint8Array() }
 
 export type Seen = { state: SessionState; graph: Graph; lines: SpokenLine[] }
 

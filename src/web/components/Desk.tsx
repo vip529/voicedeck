@@ -35,6 +35,7 @@ import { FADE } from '../theme/motion.ts'
 const THREAD_START = 36
 const NORMAL_RATE = 1
 const SET_ASIDE = 0.28
+const SILENCE: SpokenLine[] = []
 
 /** Paper that has nothing to do with the question on screen steps back. */
 const fadedPaths = ({ forms, documents }: Library, { preview, share, report }: SessionState): Map<string, number> => new Map([
@@ -61,12 +62,16 @@ export const Desk = ({ packageId, sound, onLeave }: Props) => {
   }
   const { connected, library, graph, state, lines } = useSession()
   const screen = useScreen()
-  const [view, show] = useView(state?.view, Boolean(state?.preview ?? state?.share ?? state?.question ?? state?.startingOver))
-  const { audio, analyser: microphone, unlock, addMicrophone } = sound
+  const isAsking = Boolean(state?.preview ?? state?.share ?? state?.question) || (state?.startingOver ?? false)
+  const [view, show] = useView(state?.view, isAsking)
+  const { audio, analyser: microphone, unlock, addMicrophone, end } = sound
   const [muted, setMuted] = useState(false)
 
   const onLine = useCallback((line: SpokenLine): void => { if (line.view) show(line.view) }, [show])
-  const speaker = useSpeaker({ lines, rate: state?.rate ?? NORMAL_RATE, enabled: audio !== null, context: audio?.context ?? null, onLine })
+  /** What was said before someone pressed Stop is not said again when they come back, unless it waits for an answer. */
+  const [told, setTold] = useState<readonly SpokenLine[] | null>(null)
+  const toSay = lines === told && !isAsking ? SILENCE : lines
+  const speaker = useSpeaker({ lines: toSay, rate: state?.rate ?? NORMAL_RATE, enabled: audio !== null, context: audio?.context ?? null, onLine })
   const { hearing } = useMicrophone({ stream: audio?.stream ?? null, open: !muted && !speaker.speaking, onProblem: reportProblem })
 
   const papers = usePapers(library, graph)
@@ -90,6 +95,11 @@ export const Desk = ({ packageId, sound, onLeave }: Props) => {
   const toggleMicrophone = (): void => {
     if (audio?.stream) setMuted((now) => !now)
     else void addMicrophone().catch(reportProblem)
+  }
+
+  const stop = (): void => {
+    setTold(lines)
+    end()
   }
 
   if (!library || !graph || !state) return null
@@ -144,7 +154,7 @@ export const Desk = ({ packageId, sound, onLeave }: Props) => {
           ? (
               <Dock
                 status={status} listens={!muted && Boolean(audio.stream)} analyser={speaker.speaking ? speaker.analyser : microphone} packageId={packageId} pending={pending} fresh={fresh} slow={state.rate < NORMAL_RATE}
-                canUndo={state.workspace.undo.length > 0} onTell={tell} onMute={toggleMicrophone} onPause={speaker.togglePause}
+                canUndo={state.workspace.undo.length > 0} onTell={tell} onMute={toggleMicrophone} onEnd={stop} onPause={speaker.togglePause}
                 onOverview={showAll}
               />
             )

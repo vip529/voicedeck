@@ -22,11 +22,13 @@ export const UI = {
   saved: 'Saved in Box',
   allForms: 'All forms',
   changePapers: 'Change papers',
+  download: { action: 'Download PDFs', title: 'Download the filled forms' },
   home: {
     orOwn: 'or use your own papers',
     title: 'Put your papers on the desk.',
     about: 'Add the forms you have to fill, and the documents that already hold your details. Then you only talk.',
     open: 'Fill these forms',
+    carryOn: 'Continue',
     needsForm: 'Add at least one form to begin.',
   },
   /** Strangers see this. What they add is theirs alone, but it is still a hackathon demo. */
@@ -46,6 +48,9 @@ export const UI = {
     yes: 'Yes, replace them', no: 'No, keep mine',
     working: (name: string) => `Putting “${name}” on the desk`,
     ready: (name: string) => `“${name}” is on your desk. Press “Fill these forms” to begin.`,
+    started: (name: string) => `You have already started “${name}”.`,
+    inProgress: 'In progress',
+    carryOn: 'Continue', fresh: 'Start fresh',
     failed: 'That did not work. Please try again.',
   },
   phraseList: {
@@ -133,7 +138,7 @@ export const UI = {
     muted: 'The microphone is off. Type below, or press the microphone',
   },
   dock: {
-    mute: 'Turn the microphone off', unmute: 'Turn the microphone on', pause: 'Pause', resume: 'Resume', repeat: 'Say that again',
+    stop: 'Stop', end: 'Stop the conversation', mute: 'Turn the microphone off', unmute: 'Turn the microphone on', pause: 'Pause', resume: 'Resume', repeat: 'Say that again',
     slower: 'Speak slower', normal: 'Normal speed', type: 'Type what you would say', send: 'Send', undo: 'Undo', overview: 'See all forms', placeholder: 'Type here, then press Enter',
   },
   heard: (sentence: string) => `“${sentence}”`,

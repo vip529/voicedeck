@@ -8,6 +8,7 @@ import type { Examples } from '../../../platform/examples.ts'
 import type { DeskId } from '../../../platform/store/desks.ts'
 import { API, GUARD_HEADER, PACKAGE_PARAMETER } from '../../../shared/constants/api.ts'
 import { MEDIA_TYPES, type MediaType } from '../../../shared/constants/media.ts'
+import { DOWNLOAD_NAME } from '../../../shared/constants/paths.ts'
 import { isExampleId } from '../../../shared/constants/examples.ts'
 import { isPackageId, PACKAGE_IDS } from '../../../shared/constants/packages.ts'
 import { FILE_KINDS, LIMITS } from '../../../shared/constants/uploads.ts'
@@ -90,6 +91,11 @@ export const createApp = ({ sessions, examples, config: { WEB_ROOT, DESKS, REQUE
   app.post(API.route.restart, async (context) => {
     await context.var.session.restart()
     return context.body(null, STATUS.noContent)
+  })
+
+  app.get(API.route.filled, async (context) => {
+    context.header('content-disposition', `attachment; filename="${DOWNLOAD_NAME}"`)
+    return sendBytes(context, await context.var.session.download(), MEDIA_TYPES.zip)
   })
 
   app.get(`${API.route.speech}/:id`, async (context) =>

@@ -16,7 +16,7 @@ import type { ServerEvent } from '../src/shared/contracts/session.ts'
 import { scriptedLlm } from './support/scripted-llm.ts'
 import { createWorld } from './support/world.ts'
 
-const silence: Speech = { hear: async () => ({ text: '', language: 'en' }), speak: async () => new Uint8Array() }
+const silence: Speech = { hear: async () => ({ text: '', language: 'en', other: null }), speak: async () => new Uint8Array() }
 const newStore = async () => createDiskStore(await mkdtemp(join(tmpdir(), 'voicedeck-outage-')))
 const settled = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 20))
 

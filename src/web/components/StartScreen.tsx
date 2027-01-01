@@ -7,6 +7,7 @@ import type { PackageSummary } from '../../shared/contracts/session.ts'
 import { UI } from '../copy/en.ts'
 import { START } from '../layout/constants.ts'
 import { createClient } from '../lib/api.ts'
+import { type SampleId, SCHOOL } from '../lib/samples.ts'
 import { usePackages } from '../state/use-packages.ts'
 import { FADE } from '../theme/motion.ts'
 import { DropZone } from './DropZone.tsx'
@@ -30,6 +31,7 @@ const OwnPapers = ({ summary, onChange }: Omit<PartProps, 'onOpen'>) => (
 /** Stays in view once it can be pressed, however many papers there are. */
 const Begin = ({ summary, note, onOpen, onChange }: PartProps & { note: string | undefined }) => {
   const ready = summary.library.forms.length > 0
+  const fresh = summary.readySet ? UI.samples.fresh : UI.startOver.offer
   const [opening, setOpening] = useState(false)
   const open = async (): Promise<void> => {
     setOpening(true)
@@ -47,10 +49,10 @@ const Begin = ({ summary, note, onOpen, onChange }: PartProps & { note: string |
         type="button" disabled={!ready || opening} aria-busy={opening} onClick={() => void open()}
         className="flex h-13 items-center gap-3 rounded-full bg-active px-7 text-lead font-medium whitespace-nowrap text-on-active shadow-lift transition-opacity disabled:opacity-35 disabled:shadow-none"
       >
-        {UI.home.open}{opening ? <LoaderCircle aria-hidden="true" className="size-5 animate-spin" /> : <ArrowRight aria-hidden="true" className="size-5" />}
+        {summary.started ? UI.home.carryOn : UI.home.open}{opening ? <LoaderCircle aria-hidden="true" className="size-5 animate-spin" /> : <ArrowRight aria-hidden="true" className="size-5" />}
       </button>
       {!ready && <p className="text-body text-quiet">{UI.home.needsForm}</p>}
-      {ready && summary.started && !summary.readySet && <StartOver offer={UI.startOver.offer} onConfirm={async () => { await OWN.restart(); await onChange() }} />}
+      {ready && summary.started && <StartOver offer={fresh} onConfirm={async () => { await OWN.restart(); await onChange() }} />}
       {note && <p className="ml-auto max-w-md text-note text-pretty text-quiet max-lg:hidden">{note}</p>}
     </div>
   )
@@ -61,10 +63,19 @@ export const StartScreen = ({ onOpen }: Props) => {
   const { desk, refresh } = usePackages()
   const own = desk?.packages.get('own')
   const school = desk?.packages.get('school')
-  /** Ready papers start blank every time. Someone's own papers stay as they were left. */
   const openFresh = async ({ id, started }: PackageSummary): Promise<void> => {
     if (started) await createClient(id).restart()
     onOpen(id)
+  }
+  const started = [school, own].flatMap((summary): SampleId[] => {
+    if (!summary?.started) return []
+    if (summary.id === SCHOOL) return [SCHOOL]
+    return summary.readySet ? [summary.readySet] : []
+  })
+  const packageOf = (sample: SampleId): PackageSummary => {
+    const summary = sample === SCHOOL ? school : own
+    if (!summary) throw new Error(`${sample} is not on a desk.`)
+    return summary
   }
   return (
     <main className="h-full overflow-y-auto">
@@ -77,14 +88,16 @@ export const StartScreen = ({ onOpen }: Props) => {
             <div className="mt-5">
               <Samples
                 onDesk={own.readySet}
+                started={started}
                 hasOwnPapers={own.readySet === null && FILE_KINDS.some((kind) => own.library[kind].length > 0)}
-                onOpenSchool={() => openFresh(school)}
+                onContinue={(sample) => onOpen(packageOf(sample).id)}
+                onFresh={(sample) => openFresh(packageOf(sample))}
                 onUse={async (example) => { await OWN.useExample(example); await refresh() }}
               />
             </div>
             <OwnPapers summary={own} onChange={refresh} />
             {desk.isVisitor && <p className="mt-4 text-note text-pretty text-quiet lg:hidden">{UI.visitor}</p>}
-            <Begin summary={own} note={desk.isVisitor ? UI.visitor : undefined} onOpen={() => (own.readySet ? openFresh(own) : onOpen(own.id))} onChange={refresh} />
+            <Begin summary={own} note={desk.isVisitor ? UI.visitor : undefined} onOpen={() => onOpen(own.id)} onChange={refresh} />
           </motion.div>
         )}
       </div>

@@ -27,7 +27,7 @@ import { createWorld } from './support/world.ts'
 const SECRET = 'passport'
 const LIMIT = 3
 const guard = { [GUARD_HEADER.name]: GUARD_HEADER.value, 'content-type': MEDIA_TYPES.json }
-const silence: Speech = { hear: async () => ({ text: '', language: 'en' }), speak: async () => new Uint8Array() }
+const silence: Speech = { hear: async () => ({ text: '', language: 'en', other: null }), speak: async () => new Uint8Array() }
 const examples = createExamples(readConfig({}))
 
 const root = createDiskStore(await mkdtemp(join(tmpdir(), 'voicedeck-visitors-')))

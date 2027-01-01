@@ -20,7 +20,7 @@ import { createWorld } from './world.ts'
 const PORTS = { conductor: 8080, analyst: 8081, editor: 8082 } as const
 
 const silentSpeech: Speech = {
-  hear: async () => ({ text: '', language: 'en' }),
+  hear: async () => ({ text: '', language: 'en', other: null }),
   speak: async () => { throw new Error('No sound on this stage.') },
 }
 

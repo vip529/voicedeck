@@ -13,6 +13,7 @@ const addressesOf = (id: string) => {
     speech: `${base}/speech`,
     view: `${base}/view`,
     restart: `${base}/restart`,
+    filled: `${base}/filled`,
     examples: `${base}/examples`,
     files: { forms: `${base}/files/forms`, documents: `${base}/files/documents` } satisfies Record<FileKind, string>,
   } as const

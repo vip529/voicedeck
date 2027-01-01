@@ -4,7 +4,7 @@ import { type ChangeSet, ChangeSetSchema } from '../../shared/contracts/change.t
 import type { Form, Graph, Workspace } from '../../shared/contracts/document.ts'
 import type { PrivacyReport } from '../../shared/contracts/share.ts'
 import { invert, MOVES, valueOf } from '../../shared/graph/changes.ts'
-import { historyPath } from '../../shared/utils/files.ts'
+import { completedPath, historyPath } from '../../shared/utils/files.ts'
 import { fillPdf } from '../../platform/pdf/write.ts'
 import { inspectRedaction, redactPdf } from '../../platform/pdf/redact.ts'
 import { readJson, writeJson } from '../../platform/store/json.ts'
@@ -12,8 +12,6 @@ import { loadGraph, loadWorkspace } from '../../platform/store/state.ts'
 import type { FileStore } from '../../platform/store/types.ts'
 import { createId } from '../../platform/tasks/names.ts'
 import type { Handlers, Report } from '../../platform/tasks/worker.ts'
-
-const completedPath = (form: Form): string => `${FOLDERS.completed}/${form.id}${EXTENSIONS.pdf}`
 
 const slug = (text: string): string => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '')
 

@@ -7,18 +7,22 @@ const MICROPHONE: MediaStreamConstraints = { audio: { echoCancellation: true, no
 /** One press unlocks both the speaker and the microphone, which browsers never allow without it. */
 export const useAudio = () => {
   const [audio, setAudio] = useState<Audio | null>(null)
+  /** One for the whole visit, because the speaker can be connected to it only once. */
+  const context = useRef<AudioContext | null>(null)
   const analyser = useRef<AnalyserNode | null>(null)
 
-  const listen = useCallback(async (context: AudioContext): Promise<MediaStream> => {
+  const listen = useCallback(async (output: AudioContext): Promise<MediaStream> => {
     const stream = await navigator.mediaDevices.getUserMedia(MICROPHONE)
-    analyser.current = context.createAnalyser()
-    context.createMediaStreamSource(stream).connect(analyser.current)
+    analyser.current = output.createAnalyser()
+    output.createMediaStreamSource(stream).connect(analyser.current)
     return stream
   }, [])
 
   const unlock = useCallback(async (withMicrophone: boolean): Promise<void> => {
-    const context = new AudioContext()
-    setAudio({ context, stream: withMicrophone ? await listen(context).catch(() => null) : null })
+    context.current ??= new AudioContext()
+    const output = context.current
+    await output.resume()
+    setAudio({ context: output, stream: withMicrophone ? await listen(output).catch(() => null) : null })
   }, [listen])
 
   /** For someone who began by typing, or who did not allow the microphone at first. */
@@ -26,5 +30,11 @@ export const useAudio = () => {
     if (audio) setAudio({ ...audio, stream: await listen(audio.context) })
   }, [audio, listen])
 
-  return { audio, analyser, unlock, addMicrophone }
+  /** Lets go of the microphone, so that the browser no longer shows it in use. */
+  const end = useCallback((): void => {
+    audio?.stream?.getTracks().forEach((track) => track.stop())
+    setAudio(null)
+  }, [audio])
+
+  return { audio, analyser, unlock, addMicrophone, end }
 }

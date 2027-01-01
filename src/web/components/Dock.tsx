@@ -1,4 +1,4 @@
-import { Gauge, LayoutGrid, type LucideIcon, Mic, MicOff, Pause, Play, Repeat, Undo2 } from 'lucide-react'
+import { Gauge, LayoutGrid, type LucideIcon, Mic, MicOff, Pause, Play, Repeat, CircleStop, Undo2 } from 'lucide-react'
 import type { RefObject } from 'react'
 import type { PackageId } from '../../shared/constants/packages.ts'
 import { UI } from '../copy/en.ts'
@@ -22,6 +22,7 @@ type Props = {
   canUndo: boolean
   onTell: (sentence: string) => void
   onMute: () => void
+  onEnd: () => void
   onPause: () => void
   onOverview: () => void
 }
@@ -38,15 +39,18 @@ const Tool = ({ icon: Icon, label, onPress, disabled = false, pressed }: { icon:
 )
 
 /** Everything here can also be said. The buttons are for people who would rather press. */
-export const Dock = ({ status, listens, analyser, packageId, pending, fresh, slow, canUndo, onTell, onMute, onPause, onOverview }: Props) => {
+export const Dock = ({ status, listens, analyser, packageId, pending, fresh, slow, canUndo, onTell, onMute, onEnd, onPause, onOverview }: Props) => {
   const talking = status === 'speaking' || status === 'paused'
   return (
-    <div className="relative flex min-h-[3.75rem] w-full max-w-[54rem] items-center gap-x-4 gap-y-2 max-sm:flex-wrap max-sm:py-2.5 rounded-[1.875rem] bg-sheet pr-3.5 pl-2.5 text-neutral-900 shadow-lift">
+    <div className="relative flex min-h-[3.75rem] w-full max-w-[60rem] items-center gap-x-4 max-sm:gap-x-2 gap-y-2 max-sm:flex-wrap max-sm:py-2.5 rounded-[1.875rem] bg-sheet pr-3.5 pl-2.5 text-neutral-900 shadow-lift">
       <button
         type="button" onClick={onMute} aria-label={listens ? UI.dock.mute : UI.dock.unmute} title={listens ? UI.dock.mute : UI.dock.unmute}
         className={`grid size-10 shrink-0 place-items-center rounded-full transition-colors ${listens ? 'bg-active text-on-active' : 'bg-desk text-quiet'}`}
       >
         {listens ? <Mic aria-hidden="true" className="size-[18px]" /> : <MicOff aria-hidden="true" className="size-[18px]" />}
+      </button>
+      <button type="button" onClick={onEnd} aria-label={UI.dock.end} title={UI.dock.end} className="-ml-2 flex h-9 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-body text-quiet transition-colors hover:bg-desk hover:text-ink">
+        <CircleStop aria-hidden="true" className="size-[18px]" strokeWidth={1.75} /><span className="max-sm:hidden">{UI.dock.stop}</span>
       </button>
       <span className="hidden sm:block"><Waveform analyser={analyser} live={LIVE.includes(status)} color={status === 'hearing' ? 'text-active' : 'text-quiet'} /></span>
       <Typing onTell={onTell} />

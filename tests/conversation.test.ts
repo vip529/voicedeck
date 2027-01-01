@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { strFromU8, unzipSync } from 'fflate'
 import { UPDATED_ADDRESS_PROOF } from '../src/samples/data/sources.ts'
 import { SAY } from './support/scripted-llm.ts'
 import { startConversation } from './support/conversation.ts'
@@ -122,4 +123,21 @@ test('no question is asked again and again', async () => {
   await say('mumble')
   assert.notEqual(spoken(), first)
   assert.match(spoken(), /You can say/)
+})
+
+test('short answers do not change the language of the conversation', async () => {
+  const { say, now } = await startConversation()
+  await say(SAY.complete, 'हाँ', 'Okay. Use that.')
+  assert.ok(now().lines.every(({ language }) => language === 'hi'))
+  await say(SAY.phone)
+  assert.ok(now().lines.every(({ language }) => language === 'en'))
+})
+
+test('the filled forms can be taken along', async () => {
+  const { session, say } = await startConversation()
+  assert.equal(await session.download(), null)
+  await say(SAY.complete)
+  const files = unzipSync(await session.download() ?? new Uint8Array())
+  assert.equal(Object.keys(files).length, 5)
+  assert.ok(Object.values(files).every((bytes) => strFromU8(bytes.slice(0, 5)) === '%PDF-'))
 })

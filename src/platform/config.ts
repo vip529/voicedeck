@@ -44,7 +44,9 @@ const ConfigSchema = z.object({
   ALERT_FROM: z.string().default('VoiceDeck <onboarding@resend.dev>'),
 
   STT_MODEL: z.string().default('nova-3'),
-  STT_LANGUAGE: z.string().default('multi'),
+  /** Every sentence is heard with both. One ear for all languages takes an Indian accent for Telugu or Bengali. */
+  STT_EN: z.string().default('en-IN'),
+  STT_HI: z.string().default('hi'),
   VOICE_EN: z.string().default('flux-priya-en'),
   VOICE_HI: z.string().default('flux-shreya-hi'),
 

@@ -301,7 +301,7 @@ export const createCommands = ({ channel, store, tasks, llm, voice, settings: { 
       const title = formTitle(graph(), formId)
       return [{ text: final ? copy.finalised(title) : copy.reopened(title), view: { mode: 'focus', formId, fieldId: null } }]
     },
-    clarify: async ({ say }, { copy }) => [{ text: misheard > 1 ? copy.youCanSay : say }],
+    clarify: async ({ say }, { copy }) => [{ text: misheard > 1 ? (state().question ? copy.typeIt : copy.youCanSay) : say }],
   }
 
   /** Called when documents in Box were replaced or added. */
@@ -332,5 +332,8 @@ export const createCommands = ({ channel, store, tasks, llm, voice, settings: { 
     repeated.clear()
   }
 
-  return { isClarifying: () => misheard > 0, obey, reread, restart, refreshQuestions, setActivity }
+  /** The PDFs in Box are behind the screen for a moment. */
+  const saved = (): Promise<void> => saving
+
+  return { saved, isClarifying: () => misheard > 0, obey, reread, restart, refreshQuestions, setActivity }
 }

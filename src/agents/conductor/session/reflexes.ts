@@ -1,5 +1,6 @@
 import type { Command } from '../prompts/command.ts'
 import type { Language } from '../../../shared/contracts/session.ts'
+import { plainWords } from '../../../shared/utils/words.ts'
 
 /** `plain` replies only make sense next to a question. The others say what they are about. */
 type Reflex = { command: Command; plain?: boolean; words: Record<Language, readonly string[]> }
@@ -72,13 +73,26 @@ const REFLEXES: readonly Reflex[] = [
   },
 ]
 
-const plain = (sentence: string): string => sentence.toLowerCase().replace(/[^\p{L}\p{M}\p{N}\s]/gu, '').replace(/\s+/g, ' ').trim()
+/** People put these in front of what they mean, as in "okay, redo". Alone, they may be the whole answer. */
+const OPENINGS = new Set(['okay', 'ok', 'sorry', 'please', 'so', 'now', 'um', 'uh', 'hey', 'just', 'actually', 'alright', 'अच्छा', 'ओके'])
+const CLOSINGS = new Set(['please', 'now', 'प्लीज', 'प्लीज़'])
+/** The speech service writes "use that 1". */
+const AS_A_WORD: Record<string, string> = { 1: 'one' }
 
-export const findReflex = (sentence: string): { command: Command; language: Language; plain: boolean } | null => {
-  const text = plain(sentence)
-  for (const { command, words, plain: isPlain = false } of REFLEXES) {
-    if (words.en.includes(text)) return { command, language: 'en', plain: isPlain }
-    if (words.hi.includes(text)) return { command, language: 'hi', plain: isPlain }
+const withoutOpening = (words: readonly string[]): readonly string[] => (words.length > 1 && OPENINGS.has(words[0] ?? '') ? withoutOpening(words.slice(1)) : words)
+const withoutClosing = (words: readonly string[]): readonly string[] => (words.length > 1 && CLOSINGS.has(words.at(-1) ?? '') ? withoutClosing(words.slice(0, -1)) : words)
+
+type Found = { command: Command; language: Language; plain: boolean }
+
+const lookUp = (text: string): Found | null => {
+  for (const { command, words, plain = false } of REFLEXES) {
+    if (words.en.includes(text)) return { command, language: 'en', plain }
+    if (words.hi.includes(text)) return { command, language: 'hi', plain }
   }
   return null
+}
+
+export const findReflex = (sentence: string): Found | null => {
+  const words = plainWords(sentence.replaceAll("'", '')).map((word) => AS_A_WORD[word] ?? word)
+  return lookUp(words.join(' ')) ?? lookUp(withoutClosing(withoutOpening(words)).join(' '))
 }

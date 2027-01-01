@@ -5,37 +5,46 @@ import { joinSpokenDigits } from '../../shared/utils/digits.ts'
 import type { Config } from '../config.ts'
 import { findConnector } from '../gateway.ts'
 import { request } from '../http.ts'
+import { choose, type Heard } from './choose.ts'
 
 const LISTEN_PATH = '/v1/listen'
 const SPEAK_PATH = '/v2/speak'
-const HINDI = 'hi'
 
 const TranscriptSchema = z.object({
   results: z.object({
     channels: z.array(z.object({
-      alternatives: z.array(z.object({ transcript: z.string(), languages: z.array(z.string()).optional() })).min(1),
+      alternatives: z.array(z.object({ transcript: z.string() })).min(1),
     })).min(1),
   }),
 })
 
-export type Heard = { text: string; language: Language }
 export type Speech = {
-  hear: (wav: Uint8Array) => Promise<Heard>
+  /** `terms` are words that are likely to be said, such as the names in the papers. */
+  hear: (wav: Uint8Array, terms: readonly string[]) => Promise<Heard>
   speak: (text: string, language: Language) => Promise<Uint8Array>
 }
 
 export const createDeepgram = async (config: Config): Promise<Speech> => {
   const base = await findConnector(config, 'deepgram')
   const voices: Record<Language, string> = { en: config.VOICE_EN, hi: config.VOICE_HI }
-  // Deepgram's own formatting is off, because it turns ten spoken digits into an American phone number.
-  const listenQuery = new URLSearchParams({ model: config.STT_MODEL, language: config.STT_LANGUAGE, punctuate: 'true', numerals: 'true' })
+  const ears: Record<Language, string> = { en: config.STT_EN, hi: config.STT_HI }
+
+  const listen = async (wav: Uint8Array, language: Language, terms: readonly string[]): Promise<string> => {
+    // Deepgram's own formatting is off, because it turns ten spoken digits into an American phone number.
+    const query = new URLSearchParams([
+      ['model', config.STT_MODEL], ['language', ears[language]], ['punctuate', 'true'], ['numerals', 'true'], ...terms.map((term) => ['keyterm', term]),
+    ])
+    const response = await request(`${base}${LISTEN_PATH}?${query}`, {
+      method: 'POST', headers: { 'content-type': MEDIA_TYPES.wav }, body: Buffer.from(wav),
+    })
+    const best = TranscriptSchema.parse(await response.json()).results.channels[0]?.alternatives[0]
+    return joinSpokenDigits(best?.transcript.trim() ?? '')
+  }
+
   return {
-    hear: async (wav) => {
-      const response = await request(`${base}${LISTEN_PATH}?${listenQuery}`, {
-        method: 'POST', headers: { 'content-type': MEDIA_TYPES.wav }, body: Buffer.from(wav),
-      })
-      const best = TranscriptSchema.parse(await response.json()).results.channels[0]?.alternatives[0]
-      return { text: joinSpokenDigits(best?.transcript.trim() ?? ''), language: best?.languages?.[0] === HINDI ? 'hi' : 'en' }
+    hear: async (wav, terms) => {
+      const [en, hi] = await Promise.all([listen(wav, 'en', terms), listen(wav, 'hi', terms)])
+      return choose({ en, hi })
     },
     speak: async (text, language) => {
       const response = await request(`${base}${SPEAK_PATH}?${new URLSearchParams({ model: voices[language] })}`, {

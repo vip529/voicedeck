@@ -23,4 +23,7 @@ export const FILES = {
   preferences: `${FOLDERS.memory}/preferences.json`,
 } as const
 
+/** What the browser saves. */
+export const DOWNLOAD_NAME = 'voicedeck-filled-forms.zip'
+
 export const EXTENSIONS = { json: '.json', pdf: '.pdf' } as const
