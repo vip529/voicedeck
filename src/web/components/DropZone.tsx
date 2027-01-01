@@ -30,7 +30,7 @@ export const DropZone = ({ client, kind, files, onChange }: Props) => {
   return (
     <section
       aria-label={title}
-      className={`flex flex-col rounded-3xl border border-dashed p-7 transition-colors duration-300 sm:p-8 ${over ? 'border-active bg-active-wash' : 'border-faint/70'}`}
+      className={`flex flex-col rounded-3xl border border-dashed p-6 transition-colors duration-300 sm:px-7 ${over ? 'border-active bg-active-wash' : 'border-faint/70'}`}
       onDragOver={(event) => {
         if (!carriesFiles(event)) return
         event.preventDefault()
@@ -45,14 +45,14 @@ export const DropZone = ({ client, kind, files, onChange }: Props) => {
     >
       <h2 className="text-lead font-semibold">{title}</h2>
       <p className="mt-1 text-body text-quiet">{hint}</p>
-      <ul className="mt-6 flex flex-wrap gap-x-7 gap-y-8">
+      <ul className="mt-5 flex flex-wrap gap-x-4 gap-y-6">
         {files.map((file) => (
           <li key={file.path} className="group relative" style={{ width }}>
             <PaperThumb url={client.fileUrl(kind, file)} width={width} className="rounded-[3px]" />
-            <p title={file.name} className="mt-3 line-clamp-2 text-note leading-snug break-words">{file.id}</p>
+            <p title={file.name} className="mt-2.5 line-clamp-2 text-note leading-snug break-words">{file.id}</p>
             <button
               type="button" aria-label={UI.remove(file.id)} title={UI.remove(file.id)} onClick={() => void remove(file)}
-              className="absolute -top-2.5 -right-2.5 grid size-7 place-items-center rounded-full bg-sheet text-neutral-500 opacity-0 shadow-sheet transition-opacity group-hover:opacity-100 hover:text-neutral-900 focus-visible:opacity-100 pointer-coarse:opacity-100"
+              className="absolute -top-2.5 -right-2.5 grid size-6.5 place-items-center rounded-full bg-sheet text-neutral-500 opacity-0 shadow-sheet transition-opacity group-hover:opacity-100 hover:text-neutral-900 focus-visible:opacity-100 pointer-coarse:opacity-100"
             >
               <X aria-hidden="true" className="size-3.5" />
             </button>
@@ -73,7 +73,7 @@ export const DropZone = ({ client, kind, files, onChange }: Props) => {
               }}
             />
           </label>
-          <p aria-hidden="true" className="mt-3 text-note text-quiet">{waiting > 0 ? UI.adding : UI.addShort}</p>
+          <p aria-hidden="true" className="mt-2.5 text-note text-quiet">{waiting > 0 ? UI.adding : UI.addShort}</p>
         </li>
       </ul>
       <ul aria-live="polite" className="mt-auto space-y-1.5 text-note empty:hidden">

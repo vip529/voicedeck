@@ -19,14 +19,15 @@ export const UI = {
   home: {
     title: 'Put your papers on the desk.',
     about: 'Add the forms you have to fill, and the documents that already hold your details. Then you only talk.',
-    own: 'Your own papers',
     open: 'Fill these forms',
     needsForm: 'Add at least one form to begin.',
   },
   /** Strangers see this. What they add is theirs alone, but it is still a hackathon demo. */
   visitor: 'This desk is only yours, and no other visitor can open it. It is a demo, so made-up papers are best.',
-  examples: {
-    title: 'Or put a ready set on your desk:',
+  samples: {
+    title: 'Try a sample:',
+    school: 'School forms',
+    restartSchool: 'Start the school forms over',
     names: { 'us-tax': 'US tax return', 'flat-move': 'Flat move', 'mountain-trek': 'Mountain trek', 'new-job': 'New job' } satisfies Record<ExampleId, string>,
     question: (name: string) => `Replace your papers with “${name}”?`,
     yes: 'Yes, replace them', no: 'No, keep mine',
@@ -56,11 +57,6 @@ export const UI = {
     tooMany: `there is room for ${LIMITS.files.forms} forms and ${LIMITS.files.documents} documents.`,
     failed: 'this did not reach Box. Please try again.',
   } satisfies Record<Refusal | 'failed', string>,
-  sample: {
-    title: 'Try the school sample',
-    about: (forms: number, documents: number) => `${plural(forms, 'school form')} and ${plural(documents, 'document')} from an invented family.`,
-    open: 'Open the sample',
-  },
   startOver: { offer: 'Start over', question: 'Clear every answer?', yes: 'Yes, clear them', no: 'No, keep them', clearing: 'Clearing' },
   offline: 'Reconnecting',
   tooBusy: 'That was a lot in one hour. Please try again a little later.',
