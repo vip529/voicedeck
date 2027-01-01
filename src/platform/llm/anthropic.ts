@@ -7,8 +7,9 @@ import { type Completion, tiersOf } from './types.ts'
 
 const MESSAGES_PATH = '/v1/messages'
 const API_VERSION = '2023-06-01'
+const PAYMENT_REQUIRED = 402
 const TOO_MANY_REQUESTS = 429
-/** A key without money left, or at its own spending limit, is refused like any bad request. Only the words tell. */
+/** A linked account without money left, or at its spending cap, gets a 402. A key is refused like any bad request, and only the words tell. */
 const SAYS_SPENT = /usage limit|spend limit|credit balance/i
 const MAX_TOKENS = 16_000
 const TOOL_NAME = 'answer'
@@ -21,7 +22,7 @@ const ResponseSchema = z.object({ content: z.array(z.object({ type: z.string(), 
 /** Says what really went wrong. There is no other provider to turn to, on purpose. */
 export const explainRefusal = (error: unknown): unknown => {
   if (!(error instanceof HttpError)) return error
-  if (SAYS_SPENT.test(error.message)) return new OutOfUsage(null, true)
+  if (error.status === PAYMENT_REQUIRED || (error.status !== TOO_MANY_REQUESTS && SAYS_SPENT.test(error.message))) return new OutOfUsage(null, true)
   return error.status === TOO_MANY_REQUESTS ? new OutOfUsage(null) : error
 }
 

@@ -39,7 +39,7 @@ const ConfigSchema = z.object({
   ANTHROPIC_URL: z.string().optional(),
   RESEND_URL: z.string().optional(),
 
-  /** Who hears about it when the API key has no money left. Nobody, if it is empty. */
+  /** Who hears about it when the Claude account has no money left. Nobody, if it is empty. */
   ALERT_EMAIL: z.string().optional(),
   ALERT_FROM: z.string().default('VoiceDeck <onboarding@resend.dev>'),
 

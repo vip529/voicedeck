@@ -110,12 +110,12 @@ npm install
 npm run local     # the whole app on http://localhost:8080
 ```
 
-This runs all three agents on your computer, with a fresh copy of the sample each time. It needs no Sprites, Box, Deepgram or API key. There is no sound, so you type instead of talking. `npm run stage` does the same with a scripted model, and `npm test` needs no model at all.
+This runs all three agents on your computer, with a fresh copy of the sample each time. It needs no Sprites, Box or Deepgram. There is no sound, so you type instead of talking. `npm run stage` does the same with a scripted model, and `npm test` needs no model at all.
 
-### On Fly.io, with an API key
+### On Fly.io, with prepaid credit
 
 1. Create three Sprites: `voicedeck-conductor`, `voicedeck-analyst` and `voicedeck-editor`.
-2. Give all three the Box connector, the Conductor also Deepgram, and the Conductor and the Analyst also Anthropic.
+2. Give all three the Box connector, the Conductor also Deepgram, and the Conductor and the Analyst also Claude. "Claude (linked billing)" charges your Claude Console credit, with a monthly cap and no key to copy. The Anthropic connector with an API key works too.
 3. Clone this repository and run `npm install` on each. On the Conductor, also run `npm run build`.
 4. On the Conductor and the Analyst, write `LLM=anthropic` into a file named `.env`. On the Conductor, add `DESKS=everyone`.
 5. On each, start its agent as the service `http` on port 8080: `node src/agents/<agent>/main.ts`.
@@ -126,7 +126,7 @@ Make only the Conductor public, and only with `DESKS=everyone`. Without it, whoe
 
 ### Switching between the two
 
-`LLM` decides who pays, and nothing else changes: `claude-code` is your plan, `anthropic` is the key. Change it in `.env` and run `sprite-env services restart http`. There is no fallback from one to the other.
+`LLM` decides who pays, and nothing else changes: `claude-code` is your plan, `anthropic` is your prepaid credit. Change it in `.env` and run `sprite-env services restart http`. There is no fallback from one to the other.
 
 ### When the money runs out
 
@@ -146,12 +146,12 @@ Every setting is an environment variable, or a line in `.env`, with a default in
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `STORE` | `box` | `disk` keeps the files in `DISK_ROOT` instead |
-| `LLM` | `claude-code` | `anthropic` uses an API key through a connector |
+| `LLM` | `claude-code` | `anthropic` uses prepaid credit through a connector |
 | `LLM_FAST_MODEL` | `claude-haiku-5-5` | Understands what you say |
 | `LLM_SMART_MODEL` | `claude-sonnet-5-5` | Reads the papers |
 | `DESKS` | `one` | `everyone` gives each visitor a private desk |
 | `REQUESTS_PER_HOUR` | `400` | Sentences and papers from one visitor, to stop a machine |
-| `ALERT_EMAIL` | none | Who hears that the key has no money left |
+| `ALERT_EMAIL` | none | Who hears that the credit is used up |
 | `VOICE_EN`, `VOICE_HI` | `flux-priya-en`, `flux-shreya-hi` | Deepgram voices |
 | `TIME_ZONE` | `Asia/Kolkata` | For saying when Claude is available again |
 | `VITE_THEME` | `morning` | `night` for the dark theme, read by `npm run build` |

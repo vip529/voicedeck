@@ -1,6 +1,6 @@
 const RETRY_STATUS = new Set([409, 429, 500, 502, 503, 504])
-const RETRY_DELAYS_MS = [300, 900, 2_000]
-const ERROR_BODY_LIMIT = 300
+const RETRY_DELAYS_MS = [300, 900, 2_000, 4_000]
+const ERROR_BODY_LIMIT = 1_000
 
 export class HttpError extends Error {
   readonly status: number

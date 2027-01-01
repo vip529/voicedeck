@@ -27,8 +27,12 @@ describe('when the key has no money left', () => {
       const error = refused(400, message)
       assert.ok(error instanceof OutOfUsage && error.outOfMoney, message)
     }
-    const busy = refused(429, 'This request would exceed your rate limit')
-    assert.ok(busy instanceof OutOfUsage && !busy.outOfMoney)
+    const capped = refused(402, '{"error":{"type":"billing_error","details":{"error_code":"linked_organization_spend_limit_reached"}}}')
+    assert.ok(capped instanceof OutOfUsage && capped.outOfMoney)
+    for (const message of ['This request would exceed your rate limit', 'enforced_spend_limit_reached: the spend limit of the platform']) {
+      const busy = refused(429, message)
+      assert.ok(busy instanceof OutOfUsage && !busy.outOfMoney, message)
+    }
     assert.ok(!(refused(400, 'tools.0: invalid schema') instanceof OutOfUsage))
   })
 
