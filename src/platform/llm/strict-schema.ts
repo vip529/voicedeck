@@ -8,7 +8,7 @@ export const toStrictSchema = (schema: z.ZodType): Record<string, unknown> =>
   z.toJSONSchema(schema, {
     target: 'draft-7',
     override: ({ jsonSchema }) => {
-      CHECKED_AFTERWARDS.forEach((limit) => delete jsonSchema[limit])
+      CHECKED_AFTERWARDS.forEach((limit) => Reflect.deleteProperty(jsonSchema, limit))
       if (!jsonSchema.oneOf) return
       jsonSchema.anyOf = jsonSchema.oneOf
       delete jsonSchema.oneOf
