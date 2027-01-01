@@ -59,7 +59,7 @@ flowchart LR
   E[Editor<br/>writes and redacts PDFs] <--> B
 ```
 
-Three agents, each on its own Sprite, work through one shared Box folder. **Box** holds the papers, the tasks and every past change. **Deepgram** listens and speaks. **Claude** reads the papers and understands what you say. All three are Sprites connectors, so no key ever enters a Sprite.
+Three agents, each on its own Sprite, work through one shared Box folder. **Box** holds the papers, the tasks and every past change. **Deepgram** listens and speaks. **Claude** reads the papers and understands what you say. All three are Sprites connectors, so the app never holds their keys.
 
 Every visitor gets a private desk that no other visitor can open.
 
