@@ -18,6 +18,8 @@ export type PaperSet = {
   blanks?: readonly string[]
   forms: Record<string, FormSpec>
   documents: Record<string, DocumentSpec>
+  /** What belongs in each box of a real form, by the end of its name in the PDF. Every other box stays empty. */
+  answers?: Record<string, Record<string, string>>
 }
 
 export type Papers = Record<FileKind, readonly (readonly [name: string, bytes: Uint8Array])[]>

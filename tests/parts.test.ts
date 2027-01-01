@@ -39,7 +39,7 @@ describe('a real tax form', () => {
     assert.ok(size)
     assert.ok(fields.some((field, index) => boxes.slice(index, index + 1).some((box) => isUnclear(box, field))))
     const rows = sketchPage(lines, fields.map(({ rect }, index) => ({ name: boxes[index]?.name ?? '', rect })), size).split('\n')
-    assert.ok(rows.some((row) => row.includes('Enter your earned income') && row.trimEnd().endsWith('[box31]')))
+    assert.ok(rows.some((row) => row.includes('Enter your earned income') && /\[box31_+\]$/.test(row)))
   })
 
   it('takes out the second, empty copy of the boxes that Acrobat would show', () => {

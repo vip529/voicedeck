@@ -12,7 +12,10 @@ import { PACKAGES } from '../src/shared/constants/packages.ts'
 import { FOLDERS } from '../src/shared/constants/paths.ts'
 import { FILE_KINDS, FOLDER_OF } from '../src/shared/constants/uploads.ts'
 import { quiet } from './support/world.ts'
+import type { PaperSet } from './support/papers/types.ts'
 import { isPaperSetId, PAPER_SET_IDS, PAPER_SETS, renderPapers } from './support/papers/index.ts'
+
+const LAST_PART = /([^.]+?)\[\d+\]$/
 
 /** Reads one of the test sets with the real model, and prints every box for a person to judge. */
 const setId = process.argv[2]
@@ -32,5 +35,17 @@ for (const field of fields) {
 }
 await createEditor(store).apply(changeSet, quiet)
 console.log(`Filled forms are in ${join(folder, FOLDERS.completed)}`)
+const { answers } = PAPER_SETS[setId] as PaperSet
+if (answers) {
+  const boxes = fields.map((field) => {
+    const right = answers[field.formId]?.[field.pdfName.match(LAST_PART)?.[1] ?? ''] ?? ''
+    const written = changeSet.changes.find(({ fieldId }) => fieldId === field.id)?.to.value ?? ''
+    return { field, right, written }
+  })
+  const wrong = boxes.filter(({ right, written }) => written !== '' && written !== right)
+  const empty = boxes.filter(({ right, written }) => written === '' && right !== '')
+  console.log(`${boxes.length} boxes, ${boxes.filter(({ right, written }) => right !== '' && right === written).length} right, ${wrong.length} wrong, ${empty.length} left empty that the documents answer`)
+  for (const { field, right, written } of [...wrong, ...empty]) console.log(`  ${field.pdfName}: "${written}" instead of "${right}"`)
+}
 const used = new Set(fields.map(({ factId }) => factId))
 console.log(`Not used:\n${facts.filter(({ id }) => !used.has(id)).map(({ id, candidates }) => `  ${id} = ${candidates.map(({ value }) => value).join(' / ')}`).join('\n')}`)

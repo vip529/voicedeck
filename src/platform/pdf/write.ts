@@ -1,4 +1,4 @@
-import type { PDFDocument, PDFWidget } from 'mupdf'
+import { type PDFDocument, PDFWidget } from 'mupdf'
 import { openPdf, pagesOf } from './read.ts'
 
 const SAVE_OPTIONS = 'garbage=deduplicate,compress'
@@ -8,10 +8,13 @@ export const savePdf = (document: PDFDocument, options = SAVE_OPTIONS): Uint8Arr
 
 const LENGTH_KEY = 'MaxLen'
 
+/** A box with one cell for every letter has no cell for a dash or a space. */
+const hasCells = (widget: PDFWidget): boolean => (widget.getFieldFlags() & PDFWidget.TX_FIELD_IS_COMB) !== 0
+
 /** Some boxes only take so many letters. Dashes and spaces go first, and nothing is ever cut off. */
 const fitted = (widget: PDFWidget, value: string): string => {
   const limit = widget.getMaxLen()
-  if (limit <= 0 || value.length <= limit) return value
+  if (limit <= 0 || (value.length <= limit && !hasCells(widget))) return value
   const compact = value.replace(/[^\p{L}\p{N}]/gu, '')
   if (compact.length <= limit) return compact
   widget.getObject().delete(LENGTH_KEY)
