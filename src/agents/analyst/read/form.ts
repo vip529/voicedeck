@@ -1,4 +1,4 @@
-import { FIELD_NEEDS, FIELD_PARTS } from '../../../shared/constants/domain.ts'
+import { FIELD_NEEDS, FIELD_PARTS, OWNER_OF } from '../../../shared/constants/domain.ts'
 import type { Field, Form } from '../../../shared/contracts/document.ts'
 import { idFromName } from '../../../shared/utils/files.ts'
 import { factId } from '../../../shared/utils/facts.ts'
@@ -70,9 +70,11 @@ export const readForm = async (llm: Llm, about: string, file: StoredFile, bytes:
     const read = meanings.get(boxName)
     // Two boxes nobody understands are not the same question, so each one is named after itself.
     const unnamed = !read || (read.attribute === 'other' && read.detail === '')
+    const attribute = kind === 'signature' ? 'signature' : read?.attribute ?? 'other'
+    const owner = OWNER_OF[attribute] ?? read?.entity ?? 'other'
     const meaning: Meaning = {
-      entity: 'other', variant: 'none', purpose: 'general', label, section, part: WHOLE, need: ASK, ...read,
-      attribute: kind === 'signature' ? 'signature' : read?.attribute ?? 'other', detail: unnamed ? id : read.detail,
+      variant: 'none', purpose: 'general', label, section, part: WHOLE, need: ASK, ...read,
+      entity: owner, attribute, detail: unnamed ? id : read.detail,
     }
     return { ...meaning, id, formId, pdfName: name, page, rect, factId: factId(meaning) }
   })

@@ -32,6 +32,11 @@ export const FIELD_NEEDS = ['ask', 'optional', 'person'] as const
 export const FIELD_STATES = ['empty', 'filled', 'uncertain', 'missing', 'manual'] as const
 
 type Attribute = (typeof ATTRIBUTES)[number]
+type Entity = (typeof ENTITIES)[number]
+
+/** Some information belongs to one kind of owner, whatever a form calls them. */
+export const OWNER_OF: Partial<Record<Attribute, Entity>> = { bankName: 'bank', accountNumber: 'bank', ifsc: 'bank' }
+
 type Category = (typeof CATEGORIES)[number]
 
 export const CATEGORY_BY_ATTRIBUTE: Record<Attribute, Category> = {
