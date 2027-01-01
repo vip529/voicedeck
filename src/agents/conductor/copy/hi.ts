@@ -29,6 +29,7 @@ export const hi: Copy = {
     `${who} के लिए मुझे ${count} अलग ${what} मिले। सबसे नया ${value} है, जो ${document} में है। क्या यही लिखूँ?`,
   missing: (label, form) => `${form} में ${label} के लिए क्या लिखूँ?`,
   answered: (count) => `हो गया, ${count} खानों में।`,
+  wrote: (value, count) => `मैंने ${value} लिखा, ${count} खानों में।`,
   allAnswered: (skipped, byHand) => sentences(
     'यह मेरा आख़िरी सवाल था।',
     skipped > 0 && `आपने ${skipped} सवाल छोड़े हैं, जब चाहें पूछिए कि क्या बाक़ी है।`,

@@ -147,7 +147,8 @@ export const createCommands = ({ channel, store, tasks, llm, voice, settings: { 
     const changeSet = planAnswer(createId(), graph(), state().workspace, question.factId, value)
     move('apply', changeSet)
     const next = nextQuestion()
-    const done = context.copy.answered(changeSet.changes.length)
+    // A value that was only heard is said back, so that a mistake is noticed.
+    const done = question.suggestion === value ? context.copy.answered(changeSet.changes.length) : context.copy.wrote(value, changeSet.changes.length)
     return next
       ? [{ text: done }, ...ask(context, next)]
       : [...ask(context, undefined), { text: done, view: PACKAGE }, { text: context.copy.allAnswered(state().questionsLeft, fieldsByHand(graph()).length) }]

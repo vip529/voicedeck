@@ -33,6 +33,7 @@ export const en: Copy = {
     `I found ${count} different ${what} for ${who}. The newest is ${value}, from the ${document}. Should I use that?`,
   missing: (label, form) => `What should I write for ${label}, on the ${form}?`,
   answered: (count) => `Done, in ${plural(count, 'box', 'boxes')}.`,
+  wrote: (value, count) => `I wrote ${value}, in ${plural(count, 'box', 'boxes')}.`,
   allAnswered: (skipped, byHand) => sentences(
     'That was my last question.',
     skipped > 0 && `You skipped ${skipped}, so ask me what is left when you are ready.`,

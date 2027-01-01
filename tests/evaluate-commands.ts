@@ -34,6 +34,7 @@ const withAQuestion: readonly Check[] = [
 const atTheBusStop: readonly Check[] = [
   ['Right hoodie. Bangalore.', (command) => command.action === 'answer' && command.value.includes('Hoodi'), 'Right खुदी, बैंगलोर.'],
   ['Hoodie.', (command) => command.action === 'answer' && command.value.startsWith('Hoodi'), 'होड़ी'],
+  ['Right, Bangalore.', is('clarify')],
   ['Silic board junction.', (command) => command.action === 'answer' && command.value.startsWith('Silk')],
   ['Write hoodie h, double o, d I.', (command) => command.action === 'answer' && command.value === 'Hoodi'],
 ]

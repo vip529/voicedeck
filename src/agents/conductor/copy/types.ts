@@ -13,6 +13,7 @@ export type Copy = {
   conflict: (who: string, what: string, count: number, value: string, document: string) => string
   missing: (label: string, form: string) => string
   answered: (count: number) => string
+  wrote: (value: string, count: number) => string
   /** `skipped` counts the questions that were passed over. */
   allAnswered: (skipped: number, byHand: number) => string
   preview: (counts: Counts) => string
