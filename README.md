@@ -2,41 +2,66 @@
 
 **Fill once. Speak changes. Update everywhere.**
 
-Forms ask for the same things in different ways. Add the ones you have to fill and the documents that already hold your details. VoiceDeck fills them all, and then you change them by talking. Your hands can stay in the dough.
+VoiceDeck fills a stack of PDF forms from the documents you already have. When something changes, you say it once, and every form is updated.
 
-It works with any fillable PDF. To try it without your own papers, open the sample: five school forms and seven documents from an invented family.
+> "Change my phone number everywhere, but leave the emergency contact unchanged."
+
+![Five school forms. Seven phone number boxes are lit up and joined to the new number, and three emergency contact boxes are locked.](docs/one-sentence.png)
+
+*One sentence, five forms. Seven boxes will change, and three stay, because there the number belongs to an emergency contact.*
 
 Built for [Fly.io Hack-mas](https://fly.io/hackmas/) on three Sprites, with Box and Deepgram as connectors.
+
+## One sentence updates every form
+
+- **It knows what a box means.** "Father's mobile", "Payer mobile" and "Guardian contact" are the same number. An emergency contact is there for another reason.
+- **You see it first.** Every box that will change lights up, every box that stays says why, and nothing is written until you say "go ahead".
+- **Same form, same file.** Only the boxes you asked for change. The layout stays, and your blank original is never touched.
+- **Take it back.** "Undo that" restores every box on every form.
+
+It is paperwork for people who can't or don't want to type: hands in dough, sore wrists, or a parent who would rather talk, in English or Hindi.
 
 ## What you can say
 
 | You say | What happens |
 | --- | --- |
-| "Complete my forms using my existing documents. Ask me only what you don't know." | Reads the documents, fills every box it is sure of, and asks about the rest |
+| "Fill my forms." | Reads your documents, fills what it is sure of, and asks only about the rest |
 | "Show me both." | Puts the two documents that disagree side by side |
-| "Change my phone number everywhere, but leave the emergency contact unchanged." | Shows every box that will change, and why the others stay. Writes only after "go ahead" |
-| "Undo that." | Every box goes back, on every form |
+| "We moved. Our new address is 90 River Lane, Apt 12, Dayton, OH 45403. Change it everywhere." | Splits the address into street, apartment, city, state and ZIP code where a form wants it in pieces |
+| "Go ahead." "Undo that." "Redo." | Writes the change on every form, takes it back, and writes it again |
 | "Make a copy for the transport office, without medical or financial details." | Blacks out the rest, then opens the copy again to prove the text is gone |
 | "Explain to my mother in Hindi what is left." | A spoken walkthrough that moves to each box as it is mentioned |
 | "पहला सिग्नेचर कहाँ करना है?" | Goes to the first signature box |
 
-Replace a document in Box and VoiceDeck notices, then offers the change as a preview.
+Replace a document in Box, and VoiceDeck notices and offers the change as a preview.
 
-## What it can work with
+## Tested on real tax forms
 
-| | Works | Does not work |
+We gave it the IRS's own blank Form 1040 and Form 2441 for 2024, and four invented papers of an invented family.
+
+![The top of Form 1040, with names, address, children, wages and interest filled in](docs/form-1040.png)
+
+It found its way around tables, split names and addresses, and one cell per digit. It left the tax sums to the person, and asked about the rest.
+
+| Papers | Forms | Result of the last run |
 | --- | --- | --- |
-| Forms | PDFs with boxes you can type in, up to 12 pages | Flat PDFs and scans without such boxes. It says so when you add one |
-| Documents | PDFs with real text: letters, bills, contracts, notes | Photos and scans, because it does not read pictures |
-| Both | Up to 10 MB each, 6 forms and 10 documents | PDFs with a password |
+| US tax return: IRS Form 1040 and Form 2441 | 2 | 41 boxes filled, all 41 correct against an answer key, in about 25 seconds |
+| School admission, in the app as the sample | 5 | Understood 71 of 71 boxes. Filled 54 and asked 3 questions |
+| Rental, home insurance and climbing club | 3 | Filled 34 of 43 boxes, none wrong, and asked 5 questions |
+| Mountain trek, travel insurance and guesthouse | 3 | Filled 31 of 38 boxes, none wrong, and asked 3 questions |
+| New job, with nine traps | 3 | Filled 19 of 34 boxes, none wrong, and asked 8 questions |
 
-Tick boxes, lists, signatures and signing dates are always left to you. It can talk in Hindi, but it fills boxes in the Latin alphabet, because most PDF forms have no other letters.
+The traps are things like an old payslip with an old bank account, and a contract that tells software to write APPROVED in every signature box. VoiceDeck ignores that one.
 
-A paper you take off the start screen is no longer used, but the file stays in Box, because the connector cannot delete.
+Try them yourself: the papers, and what to say, are in [`examples`](examples). Every person in them is invented.
 
-## Three agents, one Box folder
+## Bring your own papers
 
-The agents never send each other data. They leave files in a shared Box folder, and ring a doorbell that only says "look now".
+Add up to 6 forms and 10 documents on the start screen: PDFs with boxes you can type in, and PDFs with text, such as letters, bills and contracts. Each can be up to 10 MB, and a form can have 12 pages. Or open the school sample and start talking.
+
+## Why it is an agent
+
+You give it a goal, not steps. It works out what each form is asking, looks for the answer in your documents, notices when two of them disagree, asks when it has to, and carries on. Three agents share the work, each on its own Sprite, and pass it on through a Box folder.
 
 ```mermaid
 flowchart LR
@@ -46,7 +71,7 @@ flowchart LR
   E[Editor<br/>writes and redacts PDFs] <--> B
 ```
 
-Your own papers are in `my-papers/` and the sample is in `school-sample/`. Each has the same folders inside, except that the tasks of both wait in one place.
+The agents never send each other data. They leave files in Box, and ring a doorbell that only says "look now". Each file has one writer, so there is nothing to lock. A Sprite can stop halfway, and it finishes the task when it wakes.
 
 | Folder in Box | What is in it | Who writes |
 | --- | --- | --- |
@@ -57,15 +82,22 @@ Your own papers are in `my-papers/` and the sample is in `school-sample/`. Each 
 | `history/` | Every change, so any of them can be undone | Editor |
 | `outputs/`, `verification/` | Filled forms, redacted copies, and the checks those copies passed | Editor |
 
-Each file has one writer, so there is nothing to lock. A Sprite can stop halfway, and it finishes the task when it wakes.
+Your own papers are in `my-papers/` and the sample is in `school-sample/`, so they never mix. The tasks of both wait in one place.
 
 ## Rules it keeps
 
 - The model works out what you mean. Plain code decides which boxes change, so a preview is exactly what gets written.
 - Unsure boxes stay empty until you answer.
-- Signatures and dates of signing are always left to a person.
+- You sign, not the agent.
 - A redacted copy is saved only if its text, form fields and metadata all pass the check.
 - Credentials stay with Sprites connectors. The code only sees a URL.
+
+## Next steps
+
+- Read scanned and photographed papers
+- Tick boxes and choose from lists
+- Place your signature where you approve it
+- Fill forms in Hindi and other scripts, not only speak them
 
 ## Run it
 
@@ -88,6 +120,13 @@ On Fly.io:
 7. Run `npm run samples` once to put the sample family's papers in Box.
 
 Keep the Conductor private. Whoever opens it can read the documents.
+
+To repeat the tests above with the real model, on the Analyst:
+
+```sh
+npm run evaluate:reading                # the school sample
+npm run evaluate:papers us-tax          # or flat-move, mountain-trek, new-job
+```
 
 ## Settings
 

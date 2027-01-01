@@ -4,7 +4,7 @@ import { EXTENSIONS } from '../../../src/shared/constants/paths.ts'
 import { type Layout, LAYOUTS } from './layouts.ts'
 import type { DocumentSpec, FormSpec, Papers, PaperSet } from './types.ts'
 
-const BLANKS = new URL('./blanks/', import.meta.url)
+const BLANKS = new URL('../../../examples/us-tax/forms/', import.meta.url)
 
 const LETTER = { width: 612, height: 792 } as const
 const MARGIN = 54
