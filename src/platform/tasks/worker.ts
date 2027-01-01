@@ -29,9 +29,18 @@ export const createWorker = <W extends WorkerName>(agent: W, handlersAt: (place:
     const { id } = task
     const progress: Progress[] = []
     let writing = Promise.resolve()
+    let latest: Result | null = null
+    /** Each write takes Box a moment, so steps that come quicker than that are written together. */
     const save = (patch: Partial<Result>): Promise<void> => {
-      const result: Result = { taskId: id, status: 'working', progress: [...progress], output: null, error: null, outOfUsage: null, finishedAt: null, ...patch }
-      writing = writing.then(() => writeJson(store, resultPath(id), result))
+      const isWaiting = latest !== null
+      latest = { taskId: id, status: 'working', progress: [...progress], output: null, error: null, outOfUsage: null, finishedAt: null, ...patch }
+      if (!isWaiting) {
+        writing = writing.then(() => {
+          const result = latest
+          latest = null
+          return writeJson(store, resultPath(id), result)
+        })
+      }
       return writing
     }
     const finish = (patch: Partial<Result>) => save({ ...patch, finishedAt: new Date().toISOString() })
