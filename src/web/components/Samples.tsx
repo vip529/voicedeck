@@ -1,64 +1,74 @@
-import { ArrowRight, LoaderCircle } from 'lucide-react'
-import { useState } from 'react'
+import { BriefcaseBusiness, GraduationCap, House, Landmark, type LucideIcon, Mountain } from 'lucide-react'
+import { type ReactNode, useState } from 'react'
 import { EXAMPLE_IDS, type ExampleId } from '../../shared/constants/examples.ts'
 import { UI } from '../copy/en.ts'
+import { SampleCard, type SampleState } from './SampleCard.tsx'
 
 type Props = {
   /** Papers that are already there are only replaced after a question. */
   deskIsEmpty: boolean
+  /** Shown at the end of the heading line. */
+  aside: ReactNode
   onOpenSchool: () => void
   onUse: (example: ExampleId) => Promise<void>
 }
-type Step = { kind: 'offer' | 'failed' } | { kind: 'asking' | 'working'; example: ExampleId }
+type Step = { kind: 'offer' | 'failed' } | { kind: Exclude<SampleState, 'idle'>; example: ExampleId }
 
-const CHIP = 'flex h-10 items-center rounded-full border px-4.5 font-medium whitespace-nowrap transition-colors'
+const ICONS: Record<ExampleId, LucideIcon> = { 'us-tax': Landmark, 'flat-move': House, 'mountain-trek': Mountain, 'new-job': BriefcaseBusiness }
 const LINK = 'underline decoration-1 underline-offset-4'
 
 /** Papers of invented people, for someone who wants to see what VoiceDeck does before finding their own. */
-export const Samples = ({ deskIsEmpty, onOpenSchool, onUse }: Props) => {
+export const Samples = ({ deskIsEmpty, aside, onOpenSchool, onUse }: Props) => {
   const [step, setStep] = useState<Step>({ kind: 'offer' })
+  const working = step.kind === 'working'
 
   const use = async (example: ExampleId): Promise<void> => {
     setStep({ kind: 'working', example })
     try {
       await onUse(example)
-      setStep({ kind: 'offer' })
+      setStep({ kind: 'ready', example })
     } catch (error) {
       console.error('The ready papers did not arrive:', error)
       setStep({ kind: 'failed' })
     }
   }
 
-  if (step.kind === 'working') {
-    return (
-      <p role="status" className="flex min-h-10 items-center gap-2.5 text-body text-quiet">
-        <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />{UI.samples.working(UI.samples.names[step.example])}
-      </p>
-    )
+  const heading = (): ReactNode => {
+    if (step.kind === 'chosen') {
+      return (
+        <>
+          <span className="font-medium">{UI.samples.question(UI.samples.sets[step.example].name)}</span>
+          <button type="button" className={`${LINK} font-semibold`} onClick={() => void use(step.example)}>{UI.samples.yes}</button>
+          <button type="button" autoFocus className={`${LINK} text-on-stage/85`} onClick={() => setStep({ kind: 'offer' })}>{UI.samples.no}</button>
+        </>
+      )
+    }
+    if (step.kind === 'working') return <span className="font-medium">{UI.samples.working(UI.samples.sets[step.example].name)}</span>
+    if (step.kind === 'failed') return <span className="font-medium">{UI.samples.failed}</span>
+    if (step.kind === 'ready' && !deskIsEmpty) return <span className="font-medium">{UI.samples.ready(UI.samples.sets[step.example].name)}</span>
+    return <><span className="text-lead font-semibold">{UI.samples.title}</span><span className="text-on-stage/85">{UI.samples.about}</span></>
   }
-  if (step.kind === 'asking') {
-    return (
-      <p className="flex min-h-10 flex-wrap items-center gap-x-4 gap-y-1 text-body">
-        <span>{UI.samples.question(UI.samples.names[step.example])}</span>
-        <button type="button" className={`${LINK} font-medium text-active`} onClick={() => void use(step.example)}>{UI.samples.yes}</button>
-        <button type="button" autoFocus className={`${LINK} text-quiet`} onClick={() => setStep({ kind: 'offer' })}>{UI.samples.no}</button>
-      </p>
-    )
+
+  const stateOf = (example: ExampleId): SampleState => {
+    if (!('example' in step) || step.example !== example) return 'idle'
+    return step.kind === 'ready' && deskIsEmpty ? 'idle' : step.kind
   }
+
   return (
-    <div className="flex min-h-10 flex-wrap items-center gap-2.5 text-body">
-      <p className="mr-1 text-quiet">{step.kind === 'failed' ? UI.samples.failed : UI.samples.title}</p>
-      <button type="button" onClick={onOpenSchool} className={`${CHIP} gap-2 border-active/40 bg-active-wash text-active hover:border-active`}>
-        {UI.samples.school}<ArrowRight aria-hidden="true" className="size-4" />
-      </button>
-      {EXAMPLE_IDS.map((example) => (
-        <button
-          key={example} type="button" onClick={() => { if (deskIsEmpty) void use(example); else setStep({ kind: 'asking', example }) }}
-          className={`${CHIP} border-faint/70 hover:border-active hover:bg-active-wash`}
-        >
-          {UI.samples.names[example]}
-        </button>
-      ))}
-    </div>
+    <section aria-label={UI.samples.title} className="rounded-3xl bg-linear-to-br from-stage to-stage-far p-5 text-on-stage shadow-lift">
+      <div className="flex min-h-7 flex-wrap items-center justify-between gap-x-7 gap-y-2 text-body">
+        <div role="status" className="flex flex-wrap items-baseline gap-x-3 gap-y-1">{heading()}</div>
+        {aside}
+      </div>
+      <div className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-[1.45fr_1fr_1fr_1fr_1fr]">
+        <SampleCard first icon={GraduationCap} {...UI.samples.school} disabled={working} onPress={onOpenSchool} />
+        {EXAMPLE_IDS.map((example) => (
+          <SampleCard
+            key={example} icon={ICONS[example]} {...UI.samples.sets[example]} state={stateOf(example)} disabled={working}
+            onPress={() => { if (deskIsEmpty) void use(example); else setStep({ kind: 'chosen', example }) }}
+          />
+        ))}
+      </div>
+    </section>
   )
 }

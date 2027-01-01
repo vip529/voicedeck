@@ -9,6 +9,10 @@ type Theme = {
   active: string
   activeWash: string
   onActive: string
+  /** The one panel that calls for attention, from its near corner to its far one. */
+  stage: string
+  stageFar: string
+  onStage: string
   unsure: string
   unsureWash: string
   sure: string
@@ -25,6 +29,9 @@ const morning: Theme = {
   active: '#3557d6',
   activeWash: '#e4e9fb',
   onActive: '#ffffff',
+  stage: '#1c2a6b',
+  stageFar: '#3f5fdd',
+  onStage: '#ffffff',
   unsure: '#a8640a',
   unsureWash: '#fbeccd',
   sure: '#3a7552',
@@ -41,6 +48,9 @@ const night: Theme = {
   active: '#8aa1ff',
   activeWash: '#dfe5fd',
   onActive: '#16171a',
+  stage: '#26306a',
+  stageFar: '#4358bd',
+  onStage: '#ffffff',
   unsure: '#e3a243',
   unsureWash: '#fbeccd',
   sure: '#7dbb95',

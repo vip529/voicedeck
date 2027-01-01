@@ -12,6 +12,9 @@
   --color-active: var(--active);
   --color-active-wash: var(--activeWash);
   --color-on-active: var(--onActive);
+  --color-stage: var(--stage);
+  --color-stage-far: var(--stageFar);
+  --color-on-stage: var(--onStage);
   --color-unsure: var(--unsure);
   --color-unsure-wash: var(--unsureWash);
   --color-sure: var(--sure);

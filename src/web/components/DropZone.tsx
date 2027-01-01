@@ -30,7 +30,7 @@ export const DropZone = ({ client, kind, files, onChange }: Props) => {
   return (
     <section
       aria-label={title}
-      className={`flex flex-col rounded-3xl border border-dashed p-6 transition-colors duration-300 sm:px-7 ${over ? 'border-active bg-active-wash' : 'border-faint/70'}`}
+      className={`flex flex-col rounded-3xl border border-dashed px-6 py-5 transition-colors duration-300 sm:px-7 ${over ? 'border-active bg-active-wash' : 'border-faint/70'}`}
       onDragOver={(event) => {
         if (!carriesFiles(event)) return
         event.preventDefault()
@@ -43,9 +43,11 @@ export const DropZone = ({ client, kind, files, onChange }: Props) => {
         void add([...event.dataTransfer.files])
       }}
     >
-      <h2 className="text-lead font-semibold">{title}</h2>
-      <p className="mt-1 text-body text-quiet">{hint}</p>
-      <ul className="mt-5 flex flex-wrap gap-x-4 gap-y-6">
+      <div className="flex flex-wrap items-baseline gap-x-3">
+        <h2 className="text-lead font-semibold">{title}</h2>
+        <p className="text-body text-quiet">{hint}</p>
+      </div>
+      <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-6">
         {files.map((file) => (
           <li key={file.path} className="group relative" style={{ width }}>
             <PaperThumb url={client.fileUrl(kind, file)} width={width} className="rounded-[3px]" />

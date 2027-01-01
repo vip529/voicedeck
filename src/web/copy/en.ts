@@ -17,6 +17,7 @@ export const UI = {
   allForms: 'All forms',
   changePapers: 'Change papers',
   home: {
+    orOwn: 'or use your own papers',
     title: 'Put your papers on the desk.',
     about: 'Add the forms you have to fill, and the documents that already hold your details. Then you only talk.',
     open: 'Fill these forms',
@@ -25,13 +26,21 @@ export const UI = {
   /** Strangers see this. What they add is theirs alone, but it is still a hackathon demo. */
   visitor: 'This desk is only yours, and no other visitor can open it. It is a demo, so made-up papers are best.',
   samples: {
-    title: 'Try a sample:',
-    school: 'School forms',
+    title: 'New here? Try one of these.',
+    about: 'Everyone in them is invented, and you need no papers of your own.',
+    startHere: 'Start here',
+    school: { name: 'School forms', about: '5 forms for one child' },
     restartSchool: 'Start the school forms over',
-    names: { 'us-tax': 'US tax return', 'flat-move': 'Flat move', 'mountain-trek': 'Mountain trek', 'new-job': 'New job' } satisfies Record<ExampleId, string>,
+    sets: {
+      'us-tax': { name: 'US tax return', about: 'Real IRS 1040, 2441' },
+      'flat-move': { name: 'Flat move', about: 'Rent, insurance, club' },
+      'mountain-trek': { name: 'Mountain trek', about: 'Trek, stay, insurance' },
+      'new-job': { name: 'New job', about: 'Joining, salary, health' },
+    } satisfies Record<ExampleId, { name: string; about: string }>,
     question: (name: string) => `Replace your papers with “${name}”?`,
     yes: 'Yes, replace them', no: 'No, keep mine',
     working: (name: string) => `Putting “${name}” on the desk`,
+    ready: (name: string) => `“${name}” is on your desk. Press “Fill these forms” to begin.`,
     failed: 'That did not work. Please try again.',
   },
   suggestions: {
@@ -41,7 +50,7 @@ export const UI = {
   } satisfies { title: string } & Record<PackageId, readonly string[]>,
   zones: {
     forms: { title: 'Forms to fill', hint: 'PDFs with boxes you can type in' },
-    documents: { title: 'Documents to read from', hint: 'Bills, letters, contracts, anything with your details' },
+    documents: { title: 'Documents to read from', hint: 'Bills, letters, anything with your details' },
   } satisfies Record<FileKind, { title: string; hint: string }>,
   add: (where: string) => `Add PDFs to ${where}`,
   addShort: 'Add PDFs',
