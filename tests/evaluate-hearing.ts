@@ -32,7 +32,7 @@ for (const language of ['en', 'hi'] as const) {
       const speech = await createDeepgram({ ...config, VOICE_EN: voice, VOICE_HI: voice })
       const heard = await speech.hear(await speech.speak(sentence, language), terms)
       const same = plainWords(heard.text).join(' ') === plainWords(sentence).join(' ')
-      const command = (findReflex(heard.text) ?? findReflex(heard.other ?? ''))?.command.action ?? ''
+      const command = findReflex(heard.text, heard.other)?.command.action ?? ''
       console.log(`  ${same ? 'same' : 'DIFF'} [${heard.language}] ${heard.text} | ${heard.other ?? ''} ${command && `→ ${command}`}`)
     }))
   }

@@ -18,6 +18,7 @@
     "write:papers": "node tests/write-papers.ts",
     "evaluate:commands": "node tests/evaluate-commands.ts",
     "evaluate:hearing": "node tests/evaluate-hearing.ts",
+    "evaluate:language": "node tests/evaluate-language.ts",
     "test": "node --test \"tests/**/*.test.ts\""
   },
   "license": "AGPL-3.0-or-later",

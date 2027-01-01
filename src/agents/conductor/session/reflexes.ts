@@ -1,3 +1,4 @@
+import { LANGUAGES } from '../../../shared/constants/domain.ts'
 import type { Command } from '../prompts/command.ts'
 import type { Language } from '../../../shared/contracts/session.ts'
 import { plainWords } from '../../../shared/utils/words.ts'
@@ -27,7 +28,7 @@ const REFLEXES: readonly Reflex[] = [
     plain: true,
     words: {
       en: ['yes', 'yes please', 'yeah', 'yep', 'sure', 'ok', 'okay', 'go ahead', 'yes go ahead', 'do it', 'yes do it', 'please do', 'confirm', 'save', 'save it', 'save changes', 'save the changes', 'apply'],
-      hi: ['हाँ', 'हां', 'जी', 'जी हाँ', 'जी हां', 'हाँ जी', 'हां जी', 'ठीक है', 'कर दो', 'हाँ कर दो', 'हां कर दो', 'haan', 'haan ji', 'theek hai', 'kar do', 'haan kar do'],
+      hi: ['ok', 'okay', 'ओके', 'हाँ', 'हां', 'जी', 'जी हाँ', 'जी हां', 'हाँ जी', 'हां जी', 'ठीक है', 'कर दो', 'हाँ कर दो', 'हां कर दो', 'haan', 'haan ji', 'theek hai', 'kar do', 'haan kar do'],
     },
   },
   {
@@ -82,17 +83,26 @@ const AS_A_WORD: Record<string, string> = { 1: 'one' }
 const withoutOpening = (words: readonly string[]): readonly string[] => (words.length > 1 && OPENINGS.has(words[0] ?? '') ? withoutOpening(words.slice(1)) : words)
 const withoutClosing = (words: readonly string[]): readonly string[] => (words.length > 1 && CLOSINGS.has(words.at(-1) ?? '') ? withoutClosing(words.slice(0, -1)) : words)
 
-type Found = { command: Command; language: Language; plain: boolean }
+/** `language` is null for what is said the same way in both, such as "okay". */
+type Found = { command: Command; language: Language | null; plain: boolean }
 
 const lookUp = (text: string): Found | null => {
   for (const { command, words, plain = false } of REFLEXES) {
-    if (words.en.includes(text)) return { command, language: 'en', plain }
-    if (words.hi.includes(text)) return { command, language: 'hi', plain }
+    const [language, another] = LANGUAGES.filter((each) => words[each].includes(text))
+    if (language) return { command, language: another ? null : language, plain }
   }
   return null
 }
 
-export const findReflex = (sentence: string): Found | null => {
+const findIn = (sentence: string): Found | null => {
   const words = plainWords(sentence.replaceAll("'", '')).map((word) => AS_A_WORD[word] ?? word)
   return lookUp(words.join(' ')) ?? lookUp(withoutClosing(withoutOpening(words)).join(' '))
+}
+
+/** `other` is a second way to hear the same sentence. If each makes sense in its own language, the sound alone can't tell which one it was. */
+export const findReflex = (sentence: string, other: string | null = null): Found | null => {
+  const found = findIn(sentence)
+  const second = other === null ? null : findIn(other)
+  if (!found || !second) return found ?? second
+  return { ...found, language: found.language === second.language ? found.language : null }
 }

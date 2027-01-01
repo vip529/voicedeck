@@ -56,6 +56,12 @@ test('a Hindi walkthrough points at the signature box', async () => {
   assert.equal(view?.mode === 'focus' && graph.fields.find(({ id }) => id === view.fieldId)?.attribute, 'signature')
 })
 
+test('a short English command after Hindi brings English back', async () => {
+  const { say, now } = await startConversation()
+  await say(...finishForms, SAY.phone, 'go ahead', 'undo that', SAY.hindi, 'redo')
+  assert.ok(now().lines.every(({ language }) => language === 'en'))
+})
+
 test('a copy is made only after a yes, and only if it passes every check', async () => {
   const { say, now, store } = await startConversation()
   await say(...finishForms, SAY.share)
@@ -125,9 +131,9 @@ test('no question is asked again and again', async () => {
   assert.match(spoken(), /You can say/)
 })
 
-test('short answers do not change the language of the conversation', async () => {
+test('"okay" alone does not change the language of the conversation', async () => {
   const { say, now } = await startConversation()
-  await say(SAY.complete, 'हाँ', 'Okay. Use that.')
+  await say(SAY.complete, 'हाँ', 'Okay.')
   assert.ok(now().lines.every(({ language }) => language === 'hi'))
   await say(SAY.phone)
   assert.ok(now().lines.every(({ language }) => language === 'en'))

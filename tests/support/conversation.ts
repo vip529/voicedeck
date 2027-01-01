@@ -5,6 +5,7 @@ import { createVigil } from '../../src/platform/awake.ts'
 import { createSession } from '../../src/agents/conductor/session/index.ts'
 import { createEditor } from '../../src/agents/editor/handlers.ts'
 import { readConfig } from '../../src/platform/config.ts'
+import type { Llm } from '../../src/platform/llm/index.ts'
 import type { Speech } from '../../src/platform/speech/deepgram.ts'
 import type { TaskClient } from '../../src/platform/tasks/client.ts'
 import { PACKAGES } from '../../src/shared/constants/packages.ts'
@@ -18,8 +19,8 @@ const mute: Speech = { hear: async () => ({ text: '', language: 'en', other: nul
 
 export type Seen = { state: SessionState; graph: Graph; lines: SpokenLine[] }
 
-/** A whole conversation on one machine: real agents, a scripted model, and no sound. */
-export const startConversation = async () => {
+/** A whole conversation on one machine: real agents, a scripted model, and no sound. `llm` takes another model to understand what is said. */
+export const startConversation = async (llm: Llm = scriptedLlm) => {
   const { store } = await createWorld()
   const handlers = { ...createAnalyst({ store, llm: scriptedLlm, about: PACKAGES.school.about }), ...createEditor(store) }
   const tasks: TaskClient = {
@@ -28,7 +29,7 @@ export const startConversation = async () => {
       return TASKS[kind].output.parse(await handler(input, onProgress)) as never
     },
   }
-  const session = await createSession({ id: 'school', store, tasks, llm: scriptedLlm, speech: mute, voice: createVoice(mute), vigil: createVigil(1), outage: await createOutage(store, null), config: readConfig({}) })
+  const session = await createSession({ id: 'school', store, tasks, llm, speech: mute, voice: createVoice(mute), vigil: createVigil(1), outage: await createOutage(store, null), config: readConfig({}) })
   const seen: Partial<Seen> = {}
   session.listen((event) => {
     if (event.type === 'state') seen.state = event.state

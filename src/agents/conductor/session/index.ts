@@ -73,11 +73,10 @@ export const createSession = async ({ id, store, tasks, llm, speech, voice, vigi
 
   /** `other` is a second way to hear the same sentence. */
   const interpret = async (sentence: string, other: string | null): Promise<Interpretation> => {
-    const found = findReflex(sentence) ?? (other === null ? null : findReflex(other))
+    const found = findReflex(sentence, other)
     // After a question of the model's own, only the model knows what a "yes" means.
     const reflex = found?.plain && isClarifying() && !isWaiting() ? null : found
-    // A bare "yes" says nothing about which language to answer in when it is English, so keep the current one.
-    if (reflex) return { command: reflex.command, language: reflex.language === 'hi' ? 'hi' : preferences.language }
+    if (reflex) return { command: reflex.command, language: reflex.language ?? preferences.language }
     const prompt = describeSituation(sentence, { other, graph: channel.graph(), workspace: channel.state().workspace, state: channel.state(), speaker: settings.speaker, said: channel.latest().map(({ text }) => text).join(' ') })
     const { command, language } = await llm.ask({ system: INTERPRET, prompt, schema: InterpretationSchema, effort: 'fast' })
     return { command, language: settleLanguage(sentence, language, preferences.language) }
