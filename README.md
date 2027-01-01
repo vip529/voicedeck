@@ -123,7 +123,6 @@ This runs all three agents on your computer, with a fresh copy of the sample eac
 5. On each, start its agent as the service `http` on port 8080: `node src/agents/<agent>/main.ts`.
 6. Let the Conductor reach the services of the other two.
 7. Run `npm run samples` once to put the sample family's papers in Box.
-
 8. Open it to visitors: `fly sprites config update -o <org> voicedeck-conductor --url-auth public`.
 
 Make only the Conductor public, and only with `DESKS=everyone`. Without it, whoever opens the address sits at the owner's desk.
