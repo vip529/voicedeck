@@ -6,7 +6,7 @@ VoiceDeck fills a stack of PDF forms from the documents you already have. When s
 
 > "Change my phone number everywhere, but leave the emergency contact unchanged."
 
-**[Try it live](https://http--voicedeck-conductor--default--vipin-yadav-969.sprites.app)**, no sign-in needed. You get a private desk. Open the school sample, put a ready set on it, or add your own PDFs. Chrome works best for talking, and you can type too.
+**[Try it live](https://voicedeck-conductor-cavky.sprites.app)**, no sign-in needed. You get a private desk. Open the school sample, put a ready set on it, or add your own PDFs. Chrome works best for talking, and you can type too.
 
 ![Five school forms. Seven phone number boxes are lit up and joined to the new number, and three emergency contact boxes are locked.](docs/one-sentence.png)
 
