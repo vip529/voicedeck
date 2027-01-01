@@ -28,7 +28,7 @@ const letter = documents[0]?.[1] ?? new Uint8Array()
 
 const field = (id: string, entity: Field['entity'], detail: string): Field => {
   const key = { entity, attribute: 'other', variant: 'none', detail } as const
-  return { ...key, id, formId: 'form', pdfName: id, label: id, section: '', page: 0, rect: { x: 0, y: 0, width: 1, height: 1 }, purpose: 'general', factId: factId(key) }
+  return { ...key, id, formId: 'form', pdfName: id, label: id, section: '', page: 0, rect: { x: 0, y: 0, width: 1, height: 1 }, purpose: 'general', part: 'whole', need: 'ask', factId: factId(key) }
 }
 
 describe('papers that VoiceDeck has never seen', () => {

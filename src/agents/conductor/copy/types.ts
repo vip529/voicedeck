@@ -9,7 +9,7 @@ export type Copy = {
   join: (items: string[]) => string
   something: { one: string; many: string }
   reading: string
-  completed: (counts: { filled: number; total: number; byHand: number; leftOut: number; questions: number }) => string
+  completed: (counts: { filled: number; total: number; byHand: number; empty: number; leftOut: number; questions: number }) => string
   conflict: (who: string, what: string, count: number, value: string, document: string) => string
   missing: (label: string, form: string) => string
   answered: (count: number) => string

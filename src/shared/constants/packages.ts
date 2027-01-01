@@ -23,6 +23,7 @@ export const PACKAGES: Record<PackageId, PackageSettings> = {
     about: `These are one person's own papers, and the forms can be about anything: a rental, a job, an insurance, a visa, a club.
 - The person the forms are for is always "applicant", whatever a form calls them (tenant, patient, member, employee, insured, customer).
 - The home address of the applicant is always "household".
+- A child of the applicant is "child". If there are several, detail is their number, in the order the papers name them. An attribute "other" ends with it, such as "social security number 1".
 - An emergency contact who is not the applicant's spouse, parent or grandparent is "emergencyContact".`,
   },
   school: {

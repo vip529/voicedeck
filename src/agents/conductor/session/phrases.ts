@@ -23,6 +23,10 @@ export const fieldsByHand = (graph: Graph): Field[] => graph.fields.filter((fiel
 export const countFilled = (graph: Graph, workspace: Workspace): number =>
   graph.fields.filter((field) => valueOf(workspace, field.id).state === 'filled').length
 
+/** Sums, and boxes that may not apply. */
+export const countEmpty = (graph: Graph, workspace: Workspace): number =>
+  graph.fields.filter((field) => valueOf(workspace, field.id).state === 'empty').length
+
 const KEPT_LINES: Record<KeptField['reason'], (copy: Copy) => (count: number) => string> = {
   purpose: (copy) => copy.keptPurpose,
   entity: (copy) => copy.keptPurpose,

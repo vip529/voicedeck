@@ -18,7 +18,7 @@ import { describeProgress, ExplanationSchema, explainSystem } from '../prompts/e
 import type { Channel, Draft } from './channel.ts'
 import type { Voice } from './voice.ts'
 import {
-  countChanges, countFilled, describeKept, describeQuestion, describeSharePlan, fieldsByHand, findField, formTitle,
+  countChanges, countEmpty, countFilled, describeKept, describeQuestion, describeSharePlan, fieldsByHand, findField, formTitle,
 } from './phrases.ts'
 
 const RATES = { slower: 0.8, normal: 1 } as const
@@ -157,7 +157,7 @@ export const createCommands = ({ channel, store, tasks, llm, voice, settings: { 
       const { workspace } = state()
       const summary = context.copy.completed({
         filled: countFilled(graph(), workspace), total: graph().fields.length, byHand: fieldsByHand(graph()).length,
-        leftOut: graph().forms.reduce((sum, form) => sum + form.leftOut, 0), questions: questions.length,
+        empty: countEmpty(graph(), workspace), leftOut: graph().forms.reduce((sum, form) => sum + form.leftOut, 0), questions: questions.length,
       })
       return [{ text: summary, view: PACKAGE }, ...ask(context, refreshQuestions()[0])]
     },

@@ -1,6 +1,6 @@
 /** The vocabulary every agent shares. Add a value here and the prompts, types and UI follow. */
 export const ENTITIES = [
-  'applicant', 'coApplicant', 'spouse', 'student', 'father', 'mother', 'grandfather', 'grandmother', 'household',
+  'applicant', 'coApplicant', 'spouse', 'child', 'student', 'father', 'mother', 'grandfather', 'grandmother', 'household',
   'emergencyContact', 'reference', 'doctor', 'school', 'employer', 'landlord', 'company', 'bank', 'other',
 ] as const
 
@@ -19,6 +19,15 @@ export const CATEGORIES = ['identity', 'contact', 'address', 'medical', 'financi
 export const LANGUAGES = ['en', 'hi'] as const
 
 export const FORM_STATUSES = ['blank', 'draft', 'final'] as const
+
+/** Some boxes take only a piece of a name or an address. */
+export const FIELD_PARTS = [
+  'whole', 'firstNames', 'lastName', 'street', 'unit', 'streetAndUnit', 'city', 'state', 'zip', 'cityStateZip',
+] as const
+export type FieldPart = (typeof FIELD_PARTS)[number]
+
+/** Whether to ask for a box that the documents do not answer. Sums are left to the person, and so is what may not apply to them. */
+export const FIELD_NEEDS = ['ask', 'optional', 'calculated'] as const
 
 export const FIELD_STATES = ['empty', 'filled', 'uncertain', 'missing', 'manual'] as const
 

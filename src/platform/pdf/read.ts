@@ -26,6 +26,9 @@ export const openPdf = (bytes: Uint8Array): mupdf.PDFDocument => {
   return document
 }
 
+/** The title written in the file's properties, if any. */
+export const readTitle = (document: mupdf.PDFDocument): string => document.getMetaData(mupdf.Document.META_INFO_TITLE)?.trim() ?? ''
+
 export const pagesOf = (document: mupdf.PDFDocument): mupdf.PDFPage[] =>
   Array.from({ length: document.countPages() }, (_, index) => document.loadPage(index))
 

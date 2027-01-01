@@ -1,6 +1,7 @@
 import type { ChangeRequest, ChangeSet, FieldChange, KeptField } from '../contracts/change.ts'
 import type { Field, FieldValue, Graph, Variant, Workspace } from '../contracts/document.ts'
 import { MANUAL_ATTRIBUTES } from '../constants/domain.ts'
+import { partOf } from '../utils/parts.ts'
 import { detailOf, factId, sameValue } from '../utils/facts.ts'
 import { settledValue } from './facts.ts'
 
@@ -10,6 +11,12 @@ export const valueOf = (workspace: Workspace, fieldId: string): FieldValue => wo
 
 const isFinal = (workspace: Workspace, field: Field): boolean => workspace.status[field.formId] === 'final'
 
+/** The value as this one box takes it. A box for a part that does not exist stays empty. */
+const written = (field: Field, value: string): FieldValue => {
+  const part = partOf(value, field.part)
+  return part === '' ? BLANK : { value: part, state: 'filled' }
+}
+
 const differs = ({ from, to }: FieldChange): boolean => from.value !== to.value || from.state !== to.state
 
 /** Fills every field it is sure about. Conflicts and gaps are marked, never guessed. */
@@ -17,10 +24,12 @@ export const planCompletion = (id: string, graph: Graph, workspace: Workspace): 
   const facts = new Map(graph.facts.map((fact) => [fact.id, fact]))
   const target = (field: Field): FieldValue => {
     if (MANUAL_ATTRIBUTES.includes(field.attribute)) return { value: '', state: 'manual' }
+    if (field.need === 'calculated') return BLANK
     const fact = facts.get(field.factId)
     const value = settledValue(fact, field.factId, workspace)
-    if (value !== null) return { value, state: 'filled' }
-    return { value: '', state: (fact?.candidates.length ?? 0) > 1 ? 'uncertain' : 'missing' }
+    if (value !== null) return written(field, value)
+    if ((fact?.candidates.length ?? 0) > 1) return { value: '', state: 'uncertain' }
+    return field.need === 'ask' ? { value: '', state: 'missing' } : BLANK
   }
   const changes = graph.fields
     .filter((field) => !isFinal(workspace, field) && valueOf(workspace, field.id).state !== 'filled')
@@ -34,8 +43,8 @@ export const planAnswer = (id: string, graph: Graph, workspace: Workspace, answe
   reason: 'answer',
   value,
   changes: graph.fields
-    .filter((field) => field.factId === answered && !isFinal(workspace, field))
-    .map((field) => ({ fieldId: field.id, from: valueOf(workspace, field.id), to: { value, state: 'filled' as const } }))
+    .filter((field) => field.factId === answered && field.need !== 'calculated' && !isFinal(workspace, field))
+    .map((field) => ({ fieldId: field.id, from: valueOf(workspace, field.id), to: written(field, value) }))
     .filter(differs),
   kept: [],
   facts: [{ factId: answered, from: workspace.facts[answered] ?? null, to: value }],
@@ -49,7 +58,7 @@ const chooseVariant = (related: readonly Field[], asked: Variant | null): Varian
 /** "Change it everywhere, except ...": finds every related field and says why each one changes or stays. */
 export const planChange = (id: string, graph: Graph, workspace: Workspace, request: ChangeRequest): ChangeSet => {
   const { target, value } = request
-  const sameAttribute = graph.fields.filter((field) => field.attribute === target.attribute && detailOf(field) === detailOf(target))
+  const sameAttribute = graph.fields.filter((field) => field.need !== 'calculated' && field.attribute === target.attribute && detailOf(field) === detailOf(target))
   const related = sameAttribute.filter((field) => field.entity === target.entity)
   const variant = chooseVariant(related, target.variant)
 
@@ -72,7 +81,8 @@ export const planChange = (id: string, graph: Graph, workspace: Workspace, reque
       continue
     }
     const from = valueOf(workspace, field.id)
-    if (from.state !== 'filled' || !sameValue(from.value, value)) changes.push({ fieldId: field.id, from, to: { value, state: 'filled' } })
+    const to = written(field, value)
+    if (from.state !== to.state || !sameValue(from.value, to.value)) changes.push({ fieldId: field.id, from, to })
   }
   const changed = factId({ ...target, variant })
   const facts = changes.length > 0 ? [{ factId: changed, from: workspace.facts[changed] ?? null, to: value }] : []

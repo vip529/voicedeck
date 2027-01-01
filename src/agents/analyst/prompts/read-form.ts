@@ -1,15 +1,17 @@
 import { z } from 'zod'
 import { AttributeSchema, DetailSchema, EntitySchema, PurposeSchema, VariantSchema } from '../../../shared/contracts/document.ts'
 
+export const BoxMeaningSchema = z.object({
+  name: z.string(),
+  entity: EntitySchema,
+  attribute: AttributeSchema,
+  variant: VariantSchema,
+  purpose: PurposeSchema,
+  detail: DetailSchema,
+})
+
 export const FormReadingSchema = z.object({
-  fields: z.array(z.object({
-    name: z.string(),
-    entity: EntitySchema,
-    attribute: AttributeSchema,
-    variant: VariantSchema,
-    purpose: PurposeSchema,
-    detail: DetailSchema,
-  })),
+  fields: z.array(BoxMeaningSchema),
 })
 
 export const READ_FORM = `You work out what each box on a blank form is really asking for.

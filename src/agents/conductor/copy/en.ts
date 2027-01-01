@@ -10,7 +10,7 @@ const join = (items: string[]): string => list.format(items)
 
 export const en: Copy = {
   entity: {
-    applicant: 'you', coApplicant: 'the co-applicant', spouse: 'your spouse', emergencyContact: 'your emergency contact', reference: 'your reference',
+    applicant: 'you', coApplicant: 'the co-applicant', spouse: 'your spouse', child: 'your child', emergencyContact: 'your emergency contact', reference: 'your reference',
     employer: 'the employer', landlord: 'the landlord', company: 'the company',
     student: 'your child', father: 'the father', mother: 'the mother', grandfather: 'the grandfather', grandmother: 'the grandmother',
     household: 'your home', doctor: 'the doctor', school: 'the school', bank: 'the bank', other: 'this',
@@ -22,9 +22,10 @@ export const en: Copy = {
   something: { one: 'detail', many: 'answers' },
   join,
   reading: 'On it. I am reading your documents now.',
-  completed: ({ filled, total, byHand, leftOut, questions }) => sentences(
+  completed: ({ filled, total, byHand, empty, leftOut, questions }) => sentences(
     `${filled} of ${total} boxes are filled.`,
     byHand > 0 && `${byHand} ${byHand === 1 ? 'is a signature or date' : 'are signatures and dates'}, which only you can do.`,
+    empty > 0 && `I left ${plural(empty, 'box', 'boxes')} empty, because they are sums or may not apply to you.`,
     leftOut > 0 && `I also leave ${plural(leftOut, 'tick box or list', 'tick boxes and lists')} to you.`,
     questions === 0 ? 'I have no questions.' : `I have ${plural(questions, 'question')}.`,
   ),

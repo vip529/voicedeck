@@ -1,7 +1,10 @@
+import { readFile } from 'node:fs/promises'
 import { PDFDocument, StandardFonts } from 'pdf-lib'
 import { EXTENSIONS } from '../../../src/shared/constants/paths.ts'
 import { type Layout, LAYOUTS } from './layouts.ts'
 import type { DocumentSpec, FormSpec, Papers, PaperSet } from './types.ts'
+
+const BLANKS = new URL('./blanks/', import.meta.url)
 
 const LETTER = { width: 612, height: 792 } as const
 const MARGIN = 54
@@ -67,7 +70,12 @@ const renderDocument = async ({ title, size, lines }: DocumentSpec): Promise<Uin
 const renderAll = <Spec>(specs: Record<string, Spec>, render: (spec: Spec) => Promise<Uint8Array>) =>
   Promise.all(Object.entries(specs).map(async ([id, spec]) => [`${id}${EXTENSIONS.pdf}`, await render(spec)] as const))
 
-export const renderPapers = async ({ forms, documents }: PaperSet): Promise<Papers> => ({
-  forms: await renderAll(forms, renderForm),
+const readBlank = async (id: string) => {
+  const name = `${id}${EXTENSIONS.pdf}`
+  return [name, new Uint8Array(await readFile(new URL(name, BLANKS)))] as const
+}
+
+export const renderPapers = async ({ blanks = [], forms, documents }: PaperSet): Promise<Papers> => ({
+  forms: [...await Promise.all(blanks.map(readBlank)), ...await renderAll(forms, renderForm)],
   documents: await renderAll(documents, renderDocument),
 })

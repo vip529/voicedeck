@@ -8,7 +8,7 @@ const isLoose = ({ entity, attribute }: FactKey): boolean => attribute === 'othe
 /** Forms and documents are read at the same time, so a last look joins what was given two different names. */
 export const matchGaps = async (llm: Llm, about: string, graph: Graph): Promise<Graph> => {
   const known = new Map(graph.facts.map((fact) => [fact.id, fact]))
-  const open = graph.fields.filter((field) => !known.has(field.factId) && !MANUAL_ATTRIBUTES.includes(field.attribute))
+  const open = graph.fields.filter((field) => !known.has(field.factId) && field.need !== 'calculated' && !MANUAL_ATTRIBUTES.includes(field.attribute))
   if (!open.some(isLoose)) return graph
   const asks = Map.groupBy(open, (field) => field.factId)
   const titles = new Map(graph.forms.map(({ id, title }) => [id, title]))

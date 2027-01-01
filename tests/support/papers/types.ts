@@ -13,6 +13,11 @@ export type FormSpec = {
 }
 
 export type DocumentSpec = { title: string; size: number; lines: readonly string[] }
-export type PaperSet = { forms: Record<string, FormSpec>; documents: Record<string, DocumentSpec> }
+export type PaperSet = {
+  /** Real blank forms, as their office publishes them, by file name in the blanks folder. */
+  blanks?: readonly string[]
+  forms: Record<string, FormSpec>
+  documents: Record<string, DocumentSpec>
+}
 
 export type Papers = Record<FileKind, readonly (readonly [name: string, bytes: Uint8Array])[]>

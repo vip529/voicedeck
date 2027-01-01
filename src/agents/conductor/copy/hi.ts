@@ -6,7 +6,7 @@ const join = (items: string[]): string => list.format(items)
 
 export const hi: Copy = {
   entity: {
-    applicant: 'आप', coApplicant: 'सह-आवेदक', spouse: 'जीवनसाथी', emergencyContact: 'आपातकालीन संपर्क', reference: 'परिचित',
+    applicant: 'आप', coApplicant: 'सह-आवेदक', spouse: 'जीवनसाथी', child: 'बच्चे', emergencyContact: 'आपातकालीन संपर्क', reference: 'परिचित',
     employer: 'कंपनी', landlord: 'मकान मालिक', company: 'कंपनी',
     student: 'बच्चे', father: 'पिता', mother: 'माँ', grandfather: 'दादाजी', grandmother: 'दादीजी',
     household: 'घर', doctor: 'डॉक्टर', school: 'स्कूल', bank: 'बैंक', other: 'इस',
@@ -18,9 +18,10 @@ export const hi: Copy = {
   something: { one: 'जानकारी', many: 'जवाब' },
   join,
   reading: 'ठीक है। मैं आपके दस्तावेज़ पढ़ रही हूँ।',
-  completed: ({ filled, total, byHand, leftOut, questions }) => sentences(
+  completed: ({ filled, total, byHand, empty, leftOut, questions }) => sentences(
     `${total} में से ${filled} खाने भर गए हैं।`,
     byHand > 0 && `${byHand} दस्तख़त और तारीख़ें आपको ही भरनी हैं।`,
+    empty > 0 && `${empty} खाने हिसाब के हैं या शायद आप पर लागू नहीं होते, इसलिए खाली छोड़े हैं।`,
     leftOut > 0 && `${leftOut} टिक वाले खाने और सूचियाँ भी आप पर छोड़ती हूँ।`,
     questions === 0 ? 'मेरा कोई सवाल नहीं है।' : `मेरे ${questions} सवाल हैं।`,
   ),

@@ -43,7 +43,7 @@ export const readSource = async (llm: Llm, about: string, file: StoredFile, byte
     prompt: describeSource(file.name, unique.map((row) => row.map((line) => line.text).join('  |  '))),
   })
   const source: Source = {
-    id: idFromName(file.name), title: titleOf(lines, reading.title), path: file.path, sha: file.sha, date: reading.date, pages: readPageSizes(document),
+    id: idFromName(file.name), title: titleOf(lines, '', reading.title), path: file.path, sha: file.sha, date: reading.date, pages: readPageSizes(document),
   }
   const findings = reading.facts.flatMap(({ line, value, ...key }) => {
     // A value that is not in the document was made up, so it is dropped.

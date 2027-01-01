@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import {
-  ATTRIBUTES, CATEGORIES, ENTITIES, FIELD_STATES, FORM_STATUSES, PURPOSES, VARIANTS,
+  ATTRIBUTES, CATEGORIES, ENTITIES, FIELD_NEEDS, FIELD_PARTS, FIELD_STATES, FORM_STATUSES, PURPOSES, VARIANTS
 } from '../constants/domain.ts'
 
 export const EntitySchema = z.enum(ENTITIES)
@@ -46,6 +46,8 @@ export const FieldSchema = FactKeySchema.extend({
   page: z.number().int(),
   rect: RectSchema,
   purpose: PurposeSchema,
+  part: z.enum(FIELD_PARTS).default('whole'),
+  need: z.enum(FIELD_NEEDS).default('ask'),
   factId: z.string(),
 })
 

@@ -18,9 +18,20 @@ const fitted = (widget: PDFWidget, value: string): string => {
   return value
 }
 
+/**
+ * Government forms often carry a second copy of every box (XFA) and a seal for the blank file. Acrobat would show that copy,
+ * which stays empty, so both are taken out of the filled one.
+ */
+const useBoxesOnly = (document: PDFDocument): void => {
+  const root = document.getTrailer().get('Root')
+  root.get('AcroForm').delete('XFA')
+  root.delete('Perms')
+}
+
 /** Writes values into form fields by name. The original bytes are never touched. */
 export const fillPdf = (bytes: Uint8Array, values: ReadonlyMap<string, string>): Uint8Array => {
   const document = openPdf(bytes)
+  useBoxesOnly(document)
   for (const page of pagesOf(document)) {
     for (const widget of page.getWidgets()) {
       const value = values.get(widget.getName())

@@ -67,5 +67,13 @@ export const describeBoxes = (fields: readonly PdfField[], lines: readonly TextL
   })
 }
 
-export const titleOf = (lines: readonly TextLine[], fallback: string): string =>
-  [...lines].sort((a, b) => b.size - a.size)[0]?.text ?? fallback
+const WORD = /\p{L}{3}/u
+
+/** A box without real words near it, such as a cell in a table, needs a look at the whole page. */
+export const isUnclear = ({ label }: FormBox, field: PdfField): boolean => label === field.name || !WORD.test(label)
+
+/** The largest words on the page. Some forms only print their number large, and then the file knows its own title. */
+export const titleOf = (lines: readonly TextLine[], ownTitle: string, fallback: string): string => {
+  const largest = [...lines].sort((a, b) => b.size - a.size)[0]?.text ?? ''
+  return [largest, ownTitle].find((title) => WORD.test(title)) ?? fallback
+}
