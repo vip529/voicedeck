@@ -37,7 +37,7 @@ export const createAnthropic = async (config: Config): Promise<Completion> => {
       headers: { 'content-type': 'application/json', 'anthropic-version': API_VERSION },
       body: JSON.stringify({
         model, max_tokens: MAX_TOKENS, system: `${system}\n\n${ANSWER_WITH_TOOL}`, messages: [{ role: 'user', content: prompt }],
-        tools: [{ name: TOOL_NAME, description: 'Give the answer.', input_schema: jsonSchema }],
+        tools: [{ name: TOOL_NAME, description: 'Give the answer.', strict: true, input_schema: jsonSchema }],
         tool_choice: { type: 'auto' },
       }),
     }).catch((error: unknown) => {

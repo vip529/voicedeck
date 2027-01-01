@@ -3,6 +3,7 @@ import type { Config } from '../config.ts'
 import { createAnthropic } from './anthropic.ts'
 import { createClaudeCode } from './claude-code.ts'
 import { OutOfUsage } from './out-of-usage.ts'
+import { toStrictSchema } from './strict-schema.ts'
 import type { Completion, Llm } from './types.ts'
 
 export { OutOfUsage } from './out-of-usage.ts'
@@ -26,7 +27,7 @@ export const createLlm = async (config: Config): Promise<Llm> => {
   const complete = await PROVIDERS[config.LLM](config)
   return {
     ask: async ({ system, prompt, schema, effort }) => {
-      const jsonSchema = z.toJSONSchema(schema, { target: 'draft-7' })
+      const jsonSchema = toStrictSchema(schema)
       let problem = ''
       for (let attempt = 1; ; attempt += 1) {
         try {
