@@ -45,7 +45,7 @@ export const ReadySets = ({ empty, onUse }: Props) => {
   }
   return (
     <div className="flex min-h-10 flex-wrap items-center gap-x-3 gap-y-3 text-body">
-      <p className="mr-1 text-quiet">{step.kind === 'failed' ? UI.examples.failed : empty ? UI.examples.title : UI.examples.another}</p>
+      <p className="mr-1 text-quiet">{step.kind === 'failed' ? UI.examples.failed : UI.examples.title}</p>
       {EXAMPLE_IDS.map((example) => (
         <button
           key={example} type="button" onClick={() => { if (empty) void use(example); else setStep({ kind: 'asking', example }) }}
