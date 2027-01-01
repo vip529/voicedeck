@@ -21,8 +21,13 @@ export const normalise = (value: string): string => {
 
 export const sameValue = (a: string, b: string): boolean => normalise(a) === normalise(b)
 
+const INITIAL = /^\p{L}\.?$/u
+
+/** "Maya Torres" and "Maya E. Torres" are both short for "Maya Elena Torres". A first name has to be written out. */
 export const isPartOfName = (short: string, long: string): boolean => {
   const words = long.toLowerCase().split(/\s+/)
   const parts = short.toLowerCase().split(/\s+/)
-  return parts.length < words.length && parts.every((part) => words.includes(part))
+  const fits = (part: string, index: number): boolean =>
+    words.includes(part) || (index > 0 && INITIAL.test(part) && words.some((word) => word.startsWith(part.charAt(0))))
+  return short.length < long.length && parts.length <= words.length && parts.every(fits)
 }

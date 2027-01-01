@@ -26,8 +26,8 @@ export const FIELD_PARTS = [
 ] as const
 export type FieldPart = (typeof FIELD_PARTS)[number]
 
-/** Whether to ask for a box that the documents do not answer. Sums are left to the person, and so is what may not apply to them. */
-export const FIELD_NEEDS = ['ask', 'optional', 'calculated'] as const
+/** Whether to ask for a box that the documents do not answer. Some boxes only the person can settle, such as sums, and some may not apply. */
+export const FIELD_NEEDS = ['ask', 'optional', 'person'] as const
 
 export const FIELD_STATES = ['empty', 'filled', 'uncertain', 'missing', 'manual'] as const
 

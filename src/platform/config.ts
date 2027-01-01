@@ -16,7 +16,7 @@ const ConfigSchema = z.object({
   LLM_FAST_MODEL: z.string().default('sonnet'),
   LLM_SMART_MODEL: z.string().default('sonnet'),
   LLM_FAST_TIMEOUT_MS: z.coerce.number().default(15_000),
-  LLM_SMART_TIMEOUT_MS: z.coerce.number().default(60_000),
+  LLM_SMART_TIMEOUT_MS: z.coerce.number().default(120_000),
 
   GATEWAY_HOST: z.string().default('http://sprite.internal'),
   BOX_URL: z.string().optional(),
@@ -37,7 +37,7 @@ const ConfigSchema = z.object({
   /** For saying when something happens. */
   TIME_ZONE: z.string().default('Asia/Kolkata'),
   AWAKE_MINUTES: z.coerce.number().default(20),
-  TASK_TIMEOUT_MS: z.coerce.number().default(180_000),
+  TASK_TIMEOUT_MS: z.coerce.number().default(300_000),
 })
 
 export type Config = z.infer<typeof ConfigSchema>

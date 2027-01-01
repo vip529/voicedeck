@@ -5,6 +5,7 @@ import { sketchPage } from '../src/agents/analyst/read/sketch.ts'
 import { openPdf, readForm, readLines, readPageSizes } from '../src/platform/pdf/read.ts'
 import { fillPdf } from '../src/platform/pdf/write.ts'
 import type { FieldPart } from '../src/shared/constants/domain.ts'
+import { isPartOfName } from '../src/shared/utils/facts.ts'
 import { partOf } from '../src/shared/utils/parts.ts'
 import { PAPER_SETS, renderPapers } from './support/papers/index.ts'
 
@@ -22,6 +23,11 @@ const form = (await renderPapers({ ...PAPER_SETS['us-tax'], documents: {} })).fo
 describe('a real tax form', () => {
   it('splits names and addresses, and never guesses a part that is not there', () => {
     for (const [value, part, written] of EXPECTED) assert.equal(partOf(value, part), written, `${part} of ${value}`)
+  })
+
+  it('knows a short way to write a name', () => {
+    for (const short of ['Maya Torres', 'Maya E. Torres']) assert.ok(isPartOfName(short, 'Maya Elena Torres'), short)
+    for (const other of ['M. Torres', 'Maya R. Torres', 'Daniel Torres']) assert.ok(!isPartOfName(other, 'Maya Elena Torres'), other)
   })
 
   it('draws a page whose boxes have no label of their own', () => {

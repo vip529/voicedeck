@@ -2,6 +2,7 @@ import { FIELD_NEEDS, FIELD_PARTS } from '../../../shared/constants/domain.ts'
 import type { Field, Form } from '../../../shared/contracts/document.ts'
 import { idFromName } from '../../../shared/utils/files.ts'
 import { factId } from '../../../shared/utils/facts.ts'
+import { inParts } from '../../../shared/utils/lists.ts'
 import type { Llm } from '../../../platform/llm/index.ts'
 import { openPdf, type PdfField, readForm as readBoxes, readLines, readPageSizes, readTitle } from '../../../platform/pdf/read.ts'
 import type { StoredFile } from '../../../platform/store/types.ts'
@@ -17,11 +18,8 @@ type Read = readonly (readonly [name: string, meaning: Meaning])[]
 const [ASK] = FIELD_NEEDS
 const [WHOLE] = FIELD_PARTS
 
-/** A long form is read in parts at the same time, which is faster and loses nothing. */
-const BOXES_AT_ONCE = 24
-
-const inParts = <T>(items: readonly T[], size: number): T[][] =>
-  Array.from({ length: Math.ceil(items.length / size) }, (_, index) => items.slice(index * size, (index + 1) * size))
+/** A long form is read in parts at the same time, which is faster and loses nothing. A box on a drawn page needs a longer answer. */
+const BOXES_AT_ONCE = { labels: 24, page: 12 } as const
 
 export const readForm = async (llm: Llm, about: string, file: StoredFile, bytes: Uint8Array): Promise<{ form: Form; fields: Field[] }> => {
   const document = openPdf(bytes)
@@ -56,13 +54,13 @@ export const readForm = async (llm: Llm, about: string, file: StoredFile, bytes:
   const unclear = [...byPage.keys()].filter((page) => byPage.get(page)?.some((box) => isUnclear(box, box.field)))
   const plain = boxes.filter(({ field }) => !unclear.includes(field.page))
   const readings = await Promise.all([
-    ...inParts(plain, BOXES_AT_ONCE).map(readLabels),
+    ...inParts(plain, BOXES_AT_ONCE.labels).map(readLabels),
     ...unclear.flatMap((page) => {
       const own = byPage.get(page) ?? []
       const size = pages[page]
       if (!size) return []
       const sketch = sketchPage(lines.filter((line) => line.page === page), own.map(({ name, field }) => ({ name, rect: field.rect })), size)
-      return inParts(own, BOXES_AT_ONCE).map((part) => readPage(part, sketch))
+      return inParts(own, BOXES_AT_ONCE.page).map((part) => readPage(part, sketch))
     }),
   ])
   const meanings = new Map(readings.flat())

@@ -49,7 +49,7 @@ export const openQuestions = (graph: Graph, workspace: Workspace): Question[] =>
   const facts = new Map(graph.facts.map((fact) => [fact.id, fact]))
   const questions = new Map<string, Question>()
   for (const field of graph.fields) {
-    if (MANUAL_ATTRIBUTES.includes(field.attribute) || field.need === 'calculated' || settledValue(facts.get(field.factId), field.factId, workspace) !== null) continue
+    if (MANUAL_ATTRIBUTES.includes(field.attribute) || field.need === 'person' || settledValue(facts.get(field.factId), field.factId, workspace) !== null) continue
     const candidates = facts.get(field.factId)?.candidates ?? []
     if (candidates.length === 0 && field.need !== 'ask') continue
     const question = questions.get(field.factId) ?? {
