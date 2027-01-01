@@ -6,11 +6,13 @@ VoiceDeck fills a stack of PDF forms from the documents you already have. When s
 
 > "Change my phone number everywhere, but leave the emergency contact unchanged."
 
+**[Try it live](https://http--voicedeck-conductor--default--vipin-yadav-969.sprites.app)**, no sign-in needed. You get a private desk. Open the school sample, put a ready set on it, or add your own PDFs. Chrome works best for talking, and you can type too.
+
 ![Five school forms. Seven phone number boxes are lit up and joined to the new number, and three emergency contact boxes are locked.](docs/one-sentence.png)
 
 *One sentence, five forms. Seven boxes will change, and three stay, because there the number belongs to an emergency contact.*
 
-Built for [Fly.io Hack-mas](https://fly.io/hackmas/) on three Sprites, with Box and Deepgram as connectors.
+Built for [Fly.io Hack-mas](https://fly.io/hackmas/) on three Sprites, with Box, Deepgram and Claude as connectors.
 
 ## One sentence updates every form
 
@@ -45,11 +47,11 @@ It found its way around tables, split names and addresses, and one cell per digi
 
 | Papers | Forms | Result of the last run |
 | --- | --- | --- |
-| US tax return: IRS Form 1040 and Form 2441 | 2 | 41 boxes filled, all 41 correct against an answer key, in about 25 seconds |
+| US tax return: IRS Form 1040 and Form 2441 | 2 | 42 boxes filled, every one correct |
 | School admission, in the app as the sample | 5 | Understood 71 of 71 boxes. Filled 54 and asked 3 questions |
 | Rental, home insurance and climbing club | 3 | Filled 34 of 43 boxes, none wrong, and asked 5 questions |
 | Mountain trek, travel insurance and guesthouse | 3 | Filled 31 of 38 boxes, none wrong, and asked 3 questions |
-| New job, with nine traps | 3 | Filled 19 of 34 boxes, none wrong, and asked 8 questions |
+| New job, with nine traps | 3 | Filled 18 of 34 boxes, none wrong, and asked 9 questions |
 
 The traps are things like an old payslip with an old bank account, and a contract that tells software to write APPROVED in every signature box. VoiceDeck ignores that one.
 
@@ -121,6 +123,8 @@ This runs all three agents on your computer, with a fresh copy of the sample eac
 5. On each, start its agent as the service `http` on port 8080: `node src/agents/<agent>/main.ts`.
 6. Let the Conductor reach the services of the other two.
 7. Run `npm run samples` once to put the sample family's papers in Box.
+
+8. Open it to visitors: `fly sprites config update -o <org> voicedeck-conductor --url-auth public`.
 
 Make only the Conductor public, and only with `DESKS=everyone`. Without it, whoever opens the address sits at the owner's desk.
 

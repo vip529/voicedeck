@@ -45,6 +45,7 @@ export const US_TAX: PaperSet = {
       f1_1: 'Maya Elena Torres', f1_2: '000-00-4417',
       f1_3: 'Little Acorns Day Care', f1_4: '1501 Maple Avenue', f1_5: 'Dayton, OH 45405', f1_6: '00-4455667', f1_7: '$5,500',
       f1_18: 'Sofia', f1_19: 'Torres', f1_20: '000-00-6150', f1_21: '$2,400', f1_22: 'Lucas', f1_23: 'Torres', f1_24: '000-00-6151', f1_25: '$3,100',
+      f2_5: '$5,500',
     },
   },
 }
