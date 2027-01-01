@@ -18,6 +18,7 @@ const atTheStart: readonly Check[] = [
   [FILL, is('complete')],
   ['Please fill in all of my school forms.', is('complete')],
   ['मेरे सारे फॉर्म भर दो।', is('complete')],
+  ['Fill my phones.', is('complete')],
 ]
 
 const withAQuestion: readonly Check[] = [

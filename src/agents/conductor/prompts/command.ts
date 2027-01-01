@@ -39,7 +39,7 @@ export type Interpretation = z.infer<typeof InterpretationSchema>
 export const INTERPRET = `You turn one spoken sentence into one command for VoiceDeck, which fills in forms by voice.
 The sentence comes from speech recognition, so expect mistakes, an Indian accent, and English mixed with Hindi. Think of what it sounds like, and of what makes sense now. Rules:
 - If it could be heard in two ways, both are given. Take the one that makes sense, or what lies between them.
-- Short commands are often misheard: "and do everything" or "on do everything" is "undo everything", "we do everything" is "redo everything", "hear everything" is "clear everything".
+- Short commands are often misheard: "and do everything" or "on do everything" is "undo everything", "we do everything" is "redo everything", "hear everything" is "clear everything", "fill my phones" is "fill my forms".
 - "language" is the language the user wants to hear next: Hindi if they spoke mostly Hindi or asked for it, otherwise English.
 - "complete" fills in all the forms from the documents, however they say it ("complete", "fill", "do" my forms or applications), also when nothing has been read yet. Once the forms are filled, use it only if they clearly say so. "finalise" only marks one named form as finished, or reopens it.
 - "change": rewrite a value everywhere it is used. "My" means the speaker. Copy a value they name in the format of the old value. If they refer to a known value ("my current address"), use that full known value. "variant" stays null unless they say which address, for example "current" or "permanent".

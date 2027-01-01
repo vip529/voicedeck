@@ -13,7 +13,7 @@ const PROVIDERS: Record<Config['LLM'], (config: Config) => Promise<Completion>> 
   anthropic: createAnthropic,
 }
 
-const ATTEMPTS = 2
+const ATTEMPTS = 3
 
 const parseLoose = (value: unknown): unknown => {
   if (typeof value !== 'string') return value

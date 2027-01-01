@@ -1,7 +1,7 @@
 import type { Attribute, Graph } from '../../../shared/contracts/document.ts'
 
 /** Short sentences that are easily heard as something else, such as "and do everything". */
-const COMMANDS = ['undo', 'undo that', 'undo everything', 'redo', 'redo everything', 'clear everything', 'start over', 'go ahead', 'use that one', 'skip that', 'show me both', 'emergency contact'] as const
+const COMMANDS = ['fill my forms', 'undo', 'undo that', 'undo everything', 'redo', 'redo everything', 'clear everything', 'start over', 'go ahead', 'use that one', 'skip that', 'show me both', 'emergency contact'] as const
 
 /** What is said as a name. Numbers and dates are heard well without help. */
 const NAMES: readonly Attribute[] = ['fullName', 'address', 'pickupPoint', 'previousSchool', 'bankName']
