@@ -1,7 +1,6 @@
 import { useMemo } from 'react'
 import { Desk } from './components/Desk.tsx'
 import { StartScreen } from './components/StartScreen.tsx'
-import { UI } from './copy/en.ts'
 import { createClient } from './lib/api.ts'
 import { ClientContext } from './state/client.ts'
 import { useAudio } from './state/use-audio.ts'
@@ -13,5 +12,5 @@ export const App = () => {
   const sound = useAudio()
   const client = useMemo(() => (open ? createClient(open) : null), [open])
   if (!client || !open) return <StartScreen onOpen={show} />
-  return <ClientContext value={client}><Desk key={open} suggestions={UI.suggestions[open]} sound={sound} onLeave={() => show(null)} /></ClientContext>
+  return <ClientContext value={client}><Desk key={open} packageId={open} sound={sound} onLeave={() => show(null)} /></ClientContext>
 }

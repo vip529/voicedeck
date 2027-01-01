@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { MANUAL_ATTRIBUTES } from '../../shared/constants/domain.ts'
+import type { PackageId } from '../../shared/constants/packages.ts'
 import type { Library, SessionState, SpokenLine } from '../../shared/contracts/session.ts'
 import { Caption } from './Caption.tsx'
 import { CompareHeadings } from './CompareHeadings.tsx'
@@ -13,12 +14,12 @@ import { Ripple } from './Ripple.tsx'
 import { Stage } from './Stage.tsx'
 import { StartGate } from './StartGate.tsx'
 import { Status, type TalkState } from './Status.tsx'
-import { Suggestion } from './Suggestion.tsx'
 import { TopBar } from './TopBar.tsx'
 import { UI } from '../copy/en.ts'
-import { FRAME, PAPER } from '../layout/constants.ts'
+import { FRAME, LONG_CAPTION, PAPER } from '../layout/constants.ts'
 import { isCompact, layOut, packageFloor, type Pose } from '../layout/poses.ts'
 import { boxesOf } from '../lib/boxes.ts'
+import { pendingOf } from '../lib/pending.ts'
 import { TooBusy } from '../lib/api.ts'
 import { useClient } from '../state/client.ts'
 import type { useAudio } from '../state/use-audio.ts'
@@ -44,12 +45,11 @@ const fadedPaths = ({ forms, documents }: Library, { preview, share, report }: S
 const dim = (poses: ReadonlyMap<string, Pose>, faded: ReadonlyMap<string, number>): Map<string, Pose> =>
   new Map([...poses].map(([path, pose]) => [path, { ...pose, opacity: Math.min(pose.opacity, faded.get(path) ?? 1) }]))
 
-type Props = { sound: ReturnType<typeof useAudio>; suggestions: readonly string[]; onLeave: () => void }
+type Props = { sound: ReturnType<typeof useAudio>; packageId: PackageId; onLeave: () => void }
 
 /** One package of papers. It moves by itself while someone talks. */
-export const Desk = ({ sound, suggestions, onLeave }: Props) => {
+export const Desk = ({ packageId, sound, onLeave }: Props) => {
   const { sendText } = useClient()
-  const [suggested, setSuggested] = useState(0)
   const [tooBusy, setTooBusy] = useState(false)
   const reportProblem = useCallback((error: unknown): void => {
     console.error('That did not reach VoiceDeck:', error)
@@ -110,8 +110,8 @@ export const Desk = ({ sound, suggestions, onLeave }: Props) => {
   const waiting = state.busy && !speaker.speaking && state.heard !== null
   const caption = !audio ? { text: UI.start.hint, language: 'en' } : tooBusy ? { text: UI.tooBusy, language: 'en' } : waiting ? { text: UI.heard(state.heard ?? ''), language: '' } : speaker.line ?? lines.at(-1) ?? { text: UI.opening, language: 'en' }
   const fresh = (graph.fields.length === 0 || state.workspace.undo.length === 0) && !state.busy
-  const suggestion = suggestions[suggested]
-  const asking = state.preview !== null || state.share !== null || state.startingOver || Boolean(state.question?.suggestion)
+  const pending = pendingOf(state)
+  const long = caption.text.length > LONG_CAPTION
 
   return (
     <main className="relative h-full overflow-hidden" onClick={({ target, currentTarget }) => { if (target === currentTarget) showAll() }}>
@@ -131,24 +131,19 @@ export const Desk = ({ sound, suggestions, onLeave }: Props) => {
       )}
       {view.mode === 'package' && <Floor state={state} boxes={boxes} library={library} top={floor} />}
       <TopBar state={state} boxes={boxes} connected={connected} back={view.mode === 'package' ? { label: UI.changePapers, go: onLeave } : { label: UI.allForms, go: showAll }} />
-      <footer className="absolute inset-x-0 bottom-0 z-20 flex flex-col items-center justify-end gap-4 bg-desk px-5 pb-6" style={{ height: FRAME.bottom }}>
+      <footer className="absolute inset-x-0 bottom-0 z-20 flex flex-col items-center justify-end gap-4 bg-desk px-5 pb-6 max-sm:gap-3 max-sm:pb-3" style={{ height: FRAME.bottom }}>
         {view.mode !== 'package' && <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-full h-10 bg-linear-to-t from-desk to-transparent" />}
         <div className="flex flex-1 flex-col items-center justify-center gap-2">
           {audio && <Status state={status} />}
           <motion.div key={caption.text} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={FADE}>
-            <Caption text={caption.text} language={caption.language} quiet={waiting} speaking={speaker.speaking} progress={speaker.progress} />
+            <Caption text={caption.text} language={caption.language} quiet={waiting} long={long} speaking={speaker.speaking} progress={speaker.progress} />
           </motion.div>
-          {audio && suggestion && !fresh && !asking && !state.busy && !speaker.speaking && !state.outOfMoney && (
-            <Suggestion sentence={suggestion} onSay={() => {
-              setSuggested((now) => now + 1)
-              tell(suggestion)
-            }} />
-          )}
+          {audio && pending && !waiting && <p className={`text-center text-body text-balance text-quiet ${long ? 'max-sm:hidden' : ''}`}>{UI.pending[pending].hint}</p>}
         </div>
         {audio
           ? (
               <Dock
-                status={status} listens={!muted && Boolean(audio.stream)} analyser={speaker.speaking ? speaker.analyser : microphone} asking={asking} fresh={fresh} slow={state.rate < NORMAL_RATE}
+                status={status} listens={!muted && Boolean(audio.stream)} analyser={speaker.speaking ? speaker.analyser : microphone} packageId={packageId} pending={pending} fresh={fresh} slow={state.rate < NORMAL_RATE}
                 canUndo={state.workspace.undo.length > 0} onTell={tell} onMute={toggleMicrophone} onPause={speaker.togglePause}
                 onOverview={showAll}
               />

@@ -29,8 +29,6 @@ import type { Voice } from './voice.ts'
 
 const DEFAULTS = { language: 'en', rate: 1 } as const
 
-const REPLIES: readonly Interpretation['command']['action'][] = ['confirm', 'cancel']
-
 type Parts = { id: PackageId; store: FileStore; tasks: TaskClient; llm: Llm; speech: Speech; voice: Voice; vigil: Vigil; outage: Outage; config: Config }
 
 /** One conversation. Sentences are handled strictly one after another. */
@@ -64,10 +62,16 @@ export const createSession = async ({ id, store, tasks, llm, speech, voice, vigi
     if (drafts.length > 0) voice.prepare(language, channel.say(language, drafts).map(({ text }) => text))
   }
 
+  /** Something is on screen that a yes or a no belongs to, whatever was said since. */
+  const isWaiting = (): boolean => {
+    const { preview, share, startingOver } = channel.state()
+    return startingOver || preview !== null || share !== null
+  }
+
   const interpret = async (sentence: string): Promise<Interpretation> => {
     const found = findReflex(sentence)
     // After a question of the model's own, only the model knows what a "yes" means.
-    const reflex = found && isClarifying() && REPLIES.includes(found.command.action) ? null : found
+    const reflex = found?.plain && isClarifying() && !isWaiting() ? null : found
     // A bare "yes" says nothing about which language to answer in when it is English, so keep the current one.
     if (reflex) return { command: reflex.command, language: reflex.language === 'hi' ? 'hi' : preferences.language }
     const prompt = describeSituation(sentence, { graph: channel.graph(), workspace: channel.state().workspace, state: channel.state(), speaker: settings.speaker, said: channel.latest().map(({ text }) => text).join(' ') })

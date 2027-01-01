@@ -6,9 +6,15 @@ import type { PackageId } from '../../shared/constants/packages.ts'
 import type { Purpose } from '../../shared/contracts/document.ts'
 import type { PrivacyCheck } from '../../shared/contracts/share.ts'
 import { type FileKind, LIMITS, type Refusal } from '../../shared/constants/uploads.ts'
+import type { Pending } from '../lib/pending.ts'
 import type { FormStatus } from '../lib/types.ts'
 
 const plural = (count: number, one: string, many = `${one}s`): string => `${count} ${count === 1 ? one : many}`
+
+export type PhraseGroup = { id: 'fill' | 'change' | 'check' | 'share' | 'undo' | 'hindi'; label: string; lines: readonly string[] }
+
+const FILL: PhraseGroup = { id: 'fill', label: 'Fill', lines: ['Fill my forms'] }
+const UNDO: PhraseGroup = { id: 'undo', label: 'Undo', lines: ['Undo that', 'Undo everything', 'Clear everything'] }
 
 /** Every word on screen. What is spoken comes from the Conductor. */
 export const UI = {
@@ -42,11 +48,26 @@ export const UI = {
     ready: (name: string) => `“${name}” is on your desk. Press “Fill these forms” to begin.`,
     failed: 'That did not work. Please try again.',
   },
-  suggestions: {
-    title: 'Try saying',
-    school: ['Change my phone number everywhere to 90000 77123, but not where I am an emergency contact.', 'Make a copy for the bus operator without anything medical or financial.', 'Explain to my mother in Hindi what is left.'],
-    own: ['What is still left to do?', 'Where do I sign?'],
-  } satisfies { title: string } & Record<PackageId, readonly string[]>,
+  phraseList: {
+    title: 'What can I say?',
+    groups: {
+      school: [
+        FILL,
+        { id: 'change', label: 'Change', lines: ['Change my phone number everywhere to 90000 77123, except the emergency contact'] },
+        { id: 'check', label: 'Check', lines: ['What is left?', 'Where do I sign?'] },
+        { id: 'share', label: 'Share', lines: ['Make a copy for the bus operator, without medical or financial details'] },
+        UNDO,
+        { id: 'hindi', label: 'Hindi', lines: ['Explain to my mother in Hindi what is left'] },
+      ],
+      own: [
+        FILL,
+        { id: 'change', label: 'Change', lines: ['I have a new address'] },
+        { id: 'check', label: 'Check', lines: ['What is left?', 'Where do I sign?'] },
+        UNDO,
+        { id: 'hindi', label: 'Hindi', lines: ['Explain in Hindi what is left'] },
+      ],
+    } satisfies Record<PackageId, readonly PhraseGroup[]>,
+  },
   zones: {
     forms: { title: 'Forms to fill', hint: 'PDFs with boxes you can type in' },
     documents: { title: 'Documents to read from', hint: 'Bills, letters, anything with your details' },
@@ -88,8 +109,13 @@ export const UI = {
   kept: { purpose: '', entity: 'another person', form: 'another form', variant: 'permanent address', final: 'finished form' } satisfies Record<KeptField['reason'], string>,
   purposes: { general: 'general contact', emergency: 'emergency contact', pickup: 'pick up', billing: 'payment', consent: 'consent' } satisfies Record<Purpose, string>,
   reading: (documents: number, allDocuments: number, forms: number, allForms: number) => `Read ${documents} of ${allDocuments} documents and ${forms} of ${allForms} forms`,
-  approve: 'Go ahead',
-  decline: 'Leave it',
+  /** `yes` and `no` are what the buttons say for the person. */
+  pending: {
+    change: { hint: 'Nothing is saved yet. Say “go ahead” to save.', approve: 'Save changes', decline: 'Leave it', yes: 'Go ahead', no: 'No' },
+    copy: { hint: 'Nothing is copied yet. Say “go ahead” to make it.', approve: 'Make the copy', decline: 'Leave it', yes: 'Go ahead', no: 'No' },
+    clear: { hint: 'Nothing is cleared yet. Say “yes” to clear.', approve: 'Clear everything', decline: 'Keep my answers', yes: 'Yes', no: 'No' },
+    answer: { hint: 'Say “yes”, or say the right one.', approve: 'Use this', decline: 'Skip', yes: 'Use that', no: 'Skip that' },
+  } satisfies Record<Pending, { hint: string; approve: string; decline: string; yes: string; no: string }>,
   note: { from: 'From', decided: 'You told me this', unsure: 'The documents disagree', missing: 'Not in your documents', manual: 'Only you can fill this in', compare: 'See the documents' },
   newest: 'Newest',
   hidden: 'Hidden',
@@ -112,5 +138,5 @@ export const UI = {
   },
   heard: (sentence: string) => `“${sentence}”`,
   field: (label: string, value: string) => `${label}: ${value || 'empty'}`,
-  phrases: { begin: 'Fill my forms', repeat: 'Repeat', slower: 'Slower', normal: 'Normal speed', yes: 'Yes', no: 'No', undo: 'Undo' },
+  phrases: { begin: 'Fill my forms', repeat: 'Repeat', slower: 'Slower', normal: 'Normal speed', undo: 'Undo' },
 } as const

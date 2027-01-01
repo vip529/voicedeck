@@ -1,6 +1,10 @@
 import { Gauge, LayoutGrid, type LucideIcon, Mic, MicOff, Pause, Play, Repeat, Undo2 } from 'lucide-react'
 import type { RefObject } from 'react'
+import type { PackageId } from '../../shared/constants/packages.ts'
 import { UI } from '../copy/en.ts'
+import type { Pending } from '../lib/pending.ts'
+import { Decision } from './Decision.tsx'
+import { Phrases } from './Phrases.tsx'
 import type { TalkState } from './Status.tsx'
 import { Typing } from './Typing.tsx'
 import { Waveform } from './Waveform.tsx'
@@ -10,7 +14,8 @@ type Props = {
   /** Whether the microphone is on, also while it waits for VoiceDeck to finish speaking. */
   listens: boolean
   analyser: RefObject<AnalyserNode | null>
-  asking: boolean
+  packageId: PackageId
+  pending: Pending | null
   /** Nothing has been read yet, so there is one obvious thing to do. */
   fresh: boolean
   slow: boolean
@@ -33,10 +38,10 @@ const Tool = ({ icon: Icon, label, onPress, disabled = false, pressed }: { icon:
 )
 
 /** Everything here can also be said. The buttons are for people who would rather press. */
-export const Dock = ({ status, listens, analyser, asking, fresh, slow, canUndo, onTell, onMute, onPause, onOverview }: Props) => {
+export const Dock = ({ status, listens, analyser, packageId, pending, fresh, slow, canUndo, onTell, onMute, onPause, onOverview }: Props) => {
   const talking = status === 'speaking' || status === 'paused'
   return (
-    <div className="flex min-h-[3.75rem] w-full max-w-[46rem] items-center gap-x-4 gap-y-2 max-sm:flex-wrap max-sm:py-2.5 rounded-[1.875rem] bg-sheet pr-3.5 pl-2.5 text-neutral-900 shadow-lift">
+    <div className="relative flex min-h-[3.75rem] w-full max-w-[54rem] items-center gap-x-4 gap-y-2 max-sm:flex-wrap max-sm:py-2.5 rounded-[1.875rem] bg-sheet pr-3.5 pl-2.5 text-neutral-900 shadow-lift">
       <button
         type="button" onClick={onMute} aria-label={listens ? UI.dock.mute : UI.dock.unmute} title={listens ? UI.dock.mute : UI.dock.unmute}
         className={`grid size-10 shrink-0 place-items-center rounded-full transition-colors ${listens ? 'bg-active text-on-active' : 'bg-desk text-quiet'}`}
@@ -45,16 +50,12 @@ export const Dock = ({ status, listens, analyser, asking, fresh, slow, canUndo, 
       </button>
       <span className="hidden sm:block"><Waveform analyser={analyser} live={LIVE.includes(status)} color={status === 'hearing' ? 'text-active' : 'text-quiet'} /></span>
       <Typing onTell={onTell} />
-      {asking && (
-        <span className="ml-auto flex shrink-0 gap-1.5 whitespace-nowrap max-sm:w-full max-sm:justify-end">
-          <button type="button" onClick={() => onTell(UI.phrases.no)} className="h-9 rounded-full px-4 text-body font-medium text-quiet hover:bg-desk hover:text-ink">{UI.decline}</button>
-          <button type="button" onClick={() => onTell(UI.phrases.yes)} className="h-9 rounded-full bg-active px-5 text-body font-medium text-on-active">{UI.approve}</button>
-        </span>
+      {pending && <Decision pending={pending} onTell={onTell} />}
+      {!pending && <Phrases packageId={packageId} fresh={fresh} onTell={onTell} />}
+      {!pending && fresh && (
+        <button type="button" onClick={() => onTell(UI.phrases.begin)} className="h-10 shrink-0 rounded-full bg-active px-5 max-sm:flex-1 text-body font-medium whitespace-nowrap text-on-active">{UI.begin}</button>
       )}
-      {!asking && fresh && (
-        <button type="button" onClick={() => onTell(UI.phrases.begin)} className="h-10 shrink-0 rounded-full bg-active px-5 max-sm:w-full text-body font-medium whitespace-nowrap text-on-active">{UI.begin}</button>
-      )}
-      {!asking && !fresh && (
+      {!pending && !fresh && (
         <span className="hidden sm:flex">
           <Tool icon={LayoutGrid} label={UI.dock.overview} onPress={onOverview} />
           <Tool icon={Undo2} label={UI.dock.undo} disabled={!canUndo} onPress={() => onTell(UI.phrases.undo)} />

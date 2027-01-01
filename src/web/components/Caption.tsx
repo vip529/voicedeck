@@ -1,9 +1,9 @@
 import { useEffect, useRef } from 'react'
 
-type Props = { text: string; language: string; quiet: boolean; speaking: boolean; progress: () => number }
+type Props = { text: string; language: string; quiet: boolean; long: boolean; speaking: boolean; progress: () => number }
 
 /** Words darken as they are spoken. The position is estimated from how far the sound has played. */
-export const Caption = ({ text, language, quiet, speaking, progress }: Props) => {
+export const Caption = ({ text, language, quiet, long, speaking, progress }: Props) => {
   const words = text.split(' ')
   const holder = useRef<HTMLParagraphElement>(null)
 
@@ -28,7 +28,7 @@ export const Caption = ({ text, language, quiet, speaking, progress }: Props) =>
   }, [progress, speaking, text])
 
   return (
-    <p ref={holder} lang={language} aria-live="polite" className={`max-w-[54rem] text-center text-lead font-medium md:text-speech tracking-[-0.005em] text-balance ${quiet ? 'text-quiet' : ''}`}>
+    <p ref={holder} lang={language} aria-live="polite" className={`max-w-[54rem] text-center font-medium tracking-[-0.005em] text-balance ${long ? 'text-body sm:text-lead' : 'text-lead md:text-speech'} ${quiet ? 'text-quiet' : ''}`}>
       {words.map((word, index) => <span key={`${index}-${word}`} className="transition-opacity duration-150">{word} </span>)}
     </p>
   )

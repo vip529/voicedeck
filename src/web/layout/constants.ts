@@ -15,6 +15,9 @@ export const COMPARE = { heading: 132, gap: 36, maxWidth: 720, evidenceAt: 0.36 
 /** How far one key press, or one line of a mouse wheel, moves an open page. */
 export const SCROLL = { line: 80, page: 420, wheelLine: 32 } as const
 
+/** A longer caption is set smaller, so that it keeps clear of the papers and the buttons. In characters. */
+export const LONG_CAPTION = 90
+
 /** Below this width the notes and thumbnails give way to the paper itself. */
 export const COMPACT_WIDTH = 900
 

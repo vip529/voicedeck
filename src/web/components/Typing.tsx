@@ -8,7 +8,7 @@ export const Typing = ({ onTell }: { onTell: (sentence: string) => void }) => {
   const sentence = text.trim()
   return (
     <form
-      className="flex h-10 min-w-0 flex-1 items-center rounded-full bg-desk pr-1 pl-4 ring-active focus-within:ring-2"
+      className="flex h-10 min-w-0 flex-1 max-sm:basis-3/5 items-center rounded-full bg-desk pr-1 pl-4 ring-active focus-within:ring-2"
       onSubmit={(event) => {
         event.preventDefault()
         if (sentence === '') return

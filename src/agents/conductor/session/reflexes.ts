@@ -1,7 +1,8 @@
 import type { Command } from '../prompts/command.ts'
 import type { Language } from '../../../shared/contracts/session.ts'
 
-type Reflex = { command: Command; words: Record<Language, readonly string[]> }
+/** `plain` replies only make sense next to a question. The others say what they are about. */
+type Reflex = { command: Command; plain?: boolean; words: Record<Language, readonly string[]> }
 
 /** Short answers that need no model, so that "yes" feels instant. The whole sentence must match. */
 const REFLEXES: readonly Reflex[] = [
@@ -14,13 +15,23 @@ const REFLEXES: readonly Reflex[] = [
   },
   {
     command: { action: 'confirm' },
+    words: { en: ['use that', 'yes use that', 'use that one', 'yes use that one'], hi: ['वही लिखो', 'यही लिखो', 'wahi likho', 'yahi likho'] },
+  },
+  {
+    command: { action: 'cancel' },
+    words: { en: ['skip', 'skip it', 'skip that', 'skip this one'], hi: ['छोड़ दो', 'इसे छोड़ दो', 'chhod do'] },
+  },
+  {
+    command: { action: 'confirm' },
+    plain: true,
     words: {
-      en: ['yes', 'yes please', 'yeah', 'yep', 'sure', 'ok', 'okay', 'go ahead', 'yes go ahead', 'do it', 'yes do it', 'please do', 'confirm', 'use that', 'yes use that', 'apply'],
+      en: ['yes', 'yes please', 'yeah', 'yep', 'sure', 'ok', 'okay', 'go ahead', 'yes go ahead', 'do it', 'yes do it', 'please do', 'confirm', 'save', 'save it', 'save changes', 'save the changes', 'apply'],
       hi: ['हाँ', 'हां', 'जी', 'जी हाँ', 'जी हां', 'हाँ जी', 'हां जी', 'ठीक है', 'कर दो', 'हाँ कर दो', 'हां कर दो', 'haan', 'haan ji', 'theek hai', 'kar do', 'haan kar do'],
     },
   },
   {
     command: { action: 'cancel' },
+    plain: true,
     words: { en: ['no', 'nope', 'cancel', 'stop', 'no thanks', 'dont', 'never mind'], hi: ['नहीं', 'नही', 'मत करो', 'रहने दो', 'nahi', 'nahin', 'rehne do'] },
   },
   {
@@ -63,11 +74,11 @@ const REFLEXES: readonly Reflex[] = [
 
 const plain = (sentence: string): string => sentence.toLowerCase().replace(/[^\p{L}\p{M}\p{N}\s]/gu, '').replace(/\s+/g, ' ').trim()
 
-export const findReflex = (sentence: string): { command: Command; language: Language } | null => {
+export const findReflex = (sentence: string): { command: Command; language: Language; plain: boolean } | null => {
   const text = plain(sentence)
-  for (const { command, words } of REFLEXES) {
-    if (words.en.includes(text)) return { command, language: 'en' }
-    if (words.hi.includes(text)) return { command, language: 'hi' }
+  for (const { command, words, plain: isPlain = false } of REFLEXES) {
+    if (words.en.includes(text)) return { command, language: 'en', plain: isPlain }
+    if (words.hi.includes(text)) return { command, language: 'hi', plain: isPlain }
   }
   return null
 }
